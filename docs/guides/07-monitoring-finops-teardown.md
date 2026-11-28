@@ -22,7 +22,7 @@ Set `alert_email` (a verified user email, in the git-ignored `terraform.tfvars`)
 `ACCOUNT_USAGE` data lags by up to a few hours; use `INFORMATION_SCHEMA` table functions for real time. Cloud mapping: these views ≈ CloudTrail + CloudWatch metrics / Cloud Audit Logs + Monitoring.
 
 ## 2. Identity and network hardening
-`governance` creates (but does **not** enforce) `NP_HANDSON`, `AP_HUMAN` (MFA required), `SP_HUMAN` (30 min idle) and creates `AP_SERVICE` (key-pair only); `scripts/apply-policies` attaches `AP_SERVICE` to the `TERRAFORM` user.
+`governance` creates `AP_HUMAN` (MFA required), `SP_HUMAN` (30 min idle) and `AP_SERVICE` (key-pair only). It creates the network policy `NP_HANDSON` only when `allowed_ips` is set. By default `AP_HUMAN` and `NP_HANDSON` are **not** enforced, and nothing in this repo attaches `SP_HUMAN`; `scripts/apply-policies` attaches `AP_SERVICE` to the `TERRAFORM` user.
 
 **If you will set up CI ([guide 08](08-ci-and-apply.md)), skip account enforcement:** leave `enforce_account_policies` at `false`, in `terraform.tfvars` and in `TFVARS_JSON`. The flag attaches `NP_HANDSON` and `AP_HUMAN` to the whole account. An account [network policy](https://docs.snowflake.com/en/user-guide/network-policies) applies to every user who has no more specific one, including `TERRAFORM` and the plan user, so GitHub-hosted runners could not sign in. Both policies then stay unattached. If you already enforced them, set the flag to `false` and apply before guide 08.
 

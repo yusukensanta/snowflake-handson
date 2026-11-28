@@ -67,7 +67,7 @@ terraform -chdir=terraform/envs/handson plan   # 手順 4 の後: No changes. Yo
 `apply` 後、Terraform は次を作成します: `HANBIT_RAW/CURATED/MARTS/GOV`、36 個のアクセスロール(`RAW_CLAIMS_RO`、`CURATED_LENDING_RW` など)、アクセスロールとウェアハウス `USAGE` を付与された 9 個のペルソナロール、`HANBIT_GOV.TAGS` の `SENSITIVITY` タグ。
 
 列タグは、CURATED テーブルが存在してからガイド 04 で適用します(それ以前に適用すると、存在しない列でエラーになります)。
-ペルソナをテストするには、git 管理対象外の `terraform.tfvars` に `grant_personas_to_user = "<あなたのユーザー名>"` を入れます。Snowsight で `USE ROLE CLAIMS_ADJUSTER` などが使えるようになります。
+ペルソナをテストするには、git 管理対象外の `terraform.tfvars` に `grant_personas_to_user = "<あなたのユーザー名>"` を入れます。Snowsight で `USE ROLE CLAIMS_ADJUSTER` などが使えるようになります。あわせて `USE SECONDARY ROLES NONE` も実行してください。実行しないと、他のロールも有効なままになります(ガイド 04)。
 
 ここでのルール: ペルソナロール以外をユーザーに直接付与しない。`DATA_PLATFORM_ENGINEER` は RAW/CURATED への RW を持つが(ガイド 04 の後は)PII がマスクされる。`AUDITOR` と `SECURITY_ADMIN_FN` はデータ用ロールを一切持たない。
 
