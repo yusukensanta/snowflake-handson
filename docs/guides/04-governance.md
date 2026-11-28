@@ -6,7 +6,7 @@
 
 **Japanese version:** [../ja/guides/04-governance.md](../ja/guides/04-governance.md)
 
-**Prerequisite:** the CURATED tables exist (guide 05 §1, Dynamic Tables), because personas have no access to RAW by design.
+**Prerequisite:** the CURATED tables exist (guide 05 §1, Dynamic Tables). Business personas read CURATED only; just `DATA_PLATFORM_ENGINEER` can also read RAW.
 
 ## What you build
 | Control | Object | Effect |
@@ -24,11 +24,11 @@ Guide 02's apply already created the policies, the tag, `RAP_REGION` and `ROLE_R
 # 1. The CURATED tables must exist (expect six dynamic tables)
 snow sql -c handson_tf -q "SHOW DYNAMIC TABLES IN DATABASE HANBIT_CURATED"
 
-# 2. Column tags on CURATED (never RAW)
+# 2. Column tags on RAW (batch and _STREAM tables) and CURATED
 scripts/gen-data --execute --emit-tag-map terraform/envs/handson/tags.auto.tfvars.json  # git-ignored; Terraform loads *.auto.tfvars.json by itself
 grep -c . terraform/envs/handson/tags.auto.tfvars.json                      # expect 13 lines: 11 columns across 4 domains
 echo 'apply_column_tags = true' >> terraform/envs/handson/terraform.tfvars   # git-ignored; keeps the tags on every later plan/apply
-terraform -chdir=terraform/envs/handson plan                                 # expect 11 snowflake_tag_association to add
+terraform -chdir=terraform/envs/handson plan                                 # expect 33 snowflake_tag_association to add (11 columns x 3 tables)
 terraform -chdir=terraform/envs/handson apply
 
 # 3. Row access, aggregation policy, service-user authentication policy
@@ -41,6 +41,8 @@ Then prove it with the access matrix (below).
 - If `apply-policies` once failed with "already has a AUTHENTICATION_POLICY": an earlier, failed Terraform apply had already attached `AP_SERVICE` to the `TERRAFORM` user (the provider could not read it back and reported an error). The script now uses `SET ... FORCE`, so re-running is safe.
 
 ## Why these choices
+- **Masking follows the tag, not the data.** A copy in another table is unprotected until that column is tagged too, so RAW (including the `_STREAM` tables) and CURATED are both tagged.
+- **The pipeline owner is exempt.** Dynamic Tables [refresh as their owner role](https://docs.snowflake.com/en/user-guide/dynamic-tables/supported-queries). Without the `TF_ADMIN` branch in each masking policy, a refresh would read masked RAW values and store them in CURATED. The price: anyone holding `TF_ADMIN` sees real values, so its key is as sensitive as the data, and no persona may inherit that role.
 - **Tag-based masking** scales: new tagged columns are protected without new DDL. Snowflake allows one masking policy per data type per tag, so the policy branches on the tag value.
 - **Entitlement tables** keep access rules out of code review cycles and make audits a `SELECT`.
 - **`IS_ROLE_IN_SESSION`** respects role hierarchy; `CURRENT_ROLE()` is used only for the entitlement lookup.
@@ -67,6 +69,13 @@ Governance you cannot test is a claim, not a control. `sql/matrix/access-matrix.
 scripts/access-matrix --dry-run     # parse only
 scripts/access-matrix               # core cases (6 personas); add --stretch for cross-domain cases
 ```
+- Tagging RAW changes what the pipeline reads. After the first apply, refresh and run the matrix: the `visible` cases fail if CURATED stored masked values (not yet confirmed on a live account):
+  ```bash
+  for t in UNDERWRITING.UNDERWRITING CLAIMS.CLAIMS LENDING.LENDING FINANCE.FINANCE; do
+    snow sql -c handson_tf -q "ALTER DYNAMIC TABLE HANBIT_CURATED.$t REFRESH"
+  done
+  scripts/access-matrix
+  ```
 - `denied` passes only for privilege/policy errors. Network or warehouse errors abort the run (they would otherwise look like a "pass").
 - **Break it on purpose:** `ALTER TAG HANBIT_GOV.TAGS.SENSITIVITY UNSET MASKING POLICY HANBIT_GOV.POLICIES.MASK_SENSITIVE_STRING;` then re-run: the `masked` cases FAIL with "leak". Fix it with `terraform apply`.
 - Afterwards, audit the matrix's own reads: `sql/audit.sql` (guide 07).

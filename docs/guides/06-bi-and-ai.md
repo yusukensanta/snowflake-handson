@@ -15,7 +15,7 @@
 snow sql -c handson_tf -f sql/streamlit.sql          # 1. as TF_ADMIN: schema, stage, grants
 snow sql -c handson_admin -f sql/streamlit_app.sql   # 2. as CLAIMS_ADJUSTER: upload the files, create the app
 ```
-- Two connections, because only step 2 needs a role that can read claims, and the Terraform service user never gets one.
+- Two connections, because step 2 needs the app owner's persona role, which the Terraform service user never gets. (`TF_ADMIN` itself owns the pipeline and can read its data; see guide 04.)
 - Step 2 copies the files into the app when it creates it. Re-run it after editing the app (this drops any `USAGE` grants made on the app).
 
 Open **Projects > Streamlit > CLAIMS_DASH** in Snowsight as `CLAIMS_ADJUSTER`: only Seoul rows appear. Other personas cannot open the app, and granting them access would show them the same Seoul rows, not their own view. The status filter is allow-listed in `queries.py` (unit-tested), never string-interpolated from user input. Platform credits are not on this dashboard because claims staff do not need cost data; use `scripts/cost-report` (guide 07).

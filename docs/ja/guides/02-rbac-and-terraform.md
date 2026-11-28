@@ -69,7 +69,7 @@ terraform -chdir=terraform/envs/handson plan   # 手順 4 の後: No changes. Yo
 列タグは、CURATED テーブルが存在してからガイド 04 で適用します(それ以前に適用すると、存在しない列でエラーになります)。
 ペルソナをテストするには、git 管理対象外の `terraform.tfvars` に `grant_personas_to_user = "<あなたのユーザー名>"` を入れます。Snowsight で `USE ROLE CLAIMS_ADJUSTER` などが使えるようになります。あわせて `USE SECONDARY ROLES NONE` も実行してください。実行しないと、他のロールも有効なままになります(ガイド 04)。
 
-ここでのルール: ペルソナロール以外をユーザーに直接付与しない。`DATA_PLATFORM_ENGINEER` は RAW/CURATED への RW を持つが(ガイド 04 の後は)PII がマスクされる。`AUDITOR` と `SECURITY_ADMIN_FN` はデータ用ロールを一切持たない。
+ここでのルール: ペルソナロール以外をユーザーに直接付与しない。`DATA_PLATFORM_ENGINEER` は RAW/CURATED への RW を持つが(ガイド 04 の後は)どちらでも値がマスクされる。マスキングから除外されるのは、パイプラインを所有する `TF_ADMIN` だけ。`AUDITOR` と `SECURITY_ADMIN_FN` はデータ用ロールを一切持たない。
 
 クラウドとの対応: タグ + マスキングポリシー ≈ Lake Formation の LF-Tag や BigQuery のポリシータグによる列レベルセキュリティ。
 

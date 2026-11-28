@@ -6,7 +6,7 @@
 
 **English:** [../../guides/04-governance.md](../../guides/04-governance.md)
 
-**前提:** CURATED テーブルが存在すること(ガイド 05 の §1、Dynamic Tables)。ペルソナは設計上 RAW にアクセスできません。
+**前提:** CURATED テーブルが存在すること(ガイド 05 の §1、Dynamic Tables)。業務ペルソナが読むのは CURATED だけで、RAW も読めるのは `DATA_PLATFORM_ENGINEER` のみです。
 
 ## 作るもの
 | 制御 | オブジェクト | 効果 |
@@ -24,11 +24,11 @@
 # 1. CURATED テーブルがあること(Dynamic Table が 6 つ)
 snow sql -c handson_tf -q "SHOW DYNAMIC TABLES IN DATABASE HANBIT_CURATED"
 
-# 2. CURATED の列タグ(RAW には付けない)
+# 2. RAW(バッチと _STREAM のテーブル)と CURATED の列タグ
 scripts/gen-data --execute --emit-tag-map terraform/envs/handson/tags.auto.tfvars.json  # git 管理外。Terraform は *.auto.tfvars.json を自動で読み込む
 grep -c . terraform/envs/handson/tags.auto.tfvars.json                      # 期待: 13 行(4 ドメインの 11 列)
 echo 'apply_column_tags = true' >> terraform/envs/handson/terraform.tfvars   # git 管理外。以後の plan/apply でもタグを維持する
-terraform -chdir=terraform/envs/handson plan                                 # 期待: snowflake_tag_association が 11 件追加
+terraform -chdir=terraform/envs/handson plan                                 # 期待: snowflake_tag_association が 33 件追加(11 列 x 3 テーブル)
 terraform -chdir=terraform/envs/handson apply
 
 # 3. 行アクセス、集約ポリシー、サービスユーザーの認証ポリシー
@@ -41,6 +41,8 @@ scripts/apply-policies --execute                                             # �
 - `apply-policies` が「already has a AUTHENTICATION_POLICY」で失敗した場合: 以前の失敗した Terraform apply がすでに `AP_SERVICE` を `TERRAFORM` ユーザーに適用していました(プロバイダーが読み戻せず、エラーとして報告していました)。スクリプトは `SET ... FORCE` を使うようになったので、再実行しても安全です。
 
 ## 設計の理由
+- **マスキングはデータではなくタグに従います。** 別のテーブルへのコピーは、その列にもタグを付けるまで保護されません。そのため RAW(`_STREAM` テーブルを含む)と CURATED の両方にタグを付けます。
+- **パイプラインの所有ロールは除外します。** Dynamic Table は[所有ロールとしてリフレッシュ](https://docs.snowflake.com/en/user-guide/dynamic-tables/supported-queries)されます。各マスキングポリシーの `TF_ADMIN` の分岐がなければ、リフレッシュがマスクされた RAW の値を読み、CURATED に保存してしまいます。代償として、`TF_ADMIN` を持つ人には実際の値が見えます。このロールの鍵はデータと同じ機密度で扱い、どのペルソナにもこのロールを継承させないでください。
 - **タグベースのマスキング**はスケールします。新しいタグ付き列には DDL を追加せずに保護が効きます。マスキングポリシーはデータ型ごと・タグごとに 1 つしか付けられないため、ポリシー内でタグの値によって分岐します。
 - **権限テーブル**により、アクセス規則の変更がコードレビューのサイクルに縛られず、監査は `SELECT` で行えます。
 - **`IS_ROLE_IN_SESSION`** はロール階層を考慮します。`CURRENT_ROLE()` は権限テーブルの参照にだけ使います。
@@ -67,6 +69,13 @@ scripts/verify-step 04 --execute
 scripts/access-matrix --dry-run     # 構文チェックのみ
 scripts/access-matrix               # コアのケース(6 ペルソナ)。--stretch でドメイン横断のケースも実行
 ```
+- RAW にタグを付けると、パイプラインが読む内容が変わります。最初の apply の後にリフレッシュしてマトリクスを実行してください。CURATED にマスクされた値が保存されていれば `visible` のケースが失敗します(実際のアカウントでは未確認です):
+  ```bash
+  for t in UNDERWRITING.UNDERWRITING CLAIMS.CLAIMS LENDING.LENDING FINANCE.FINANCE; do
+    snow sql -c handson_tf -q "ALTER DYNAMIC TABLE HANBIT_CURATED.$t REFRESH"
+  done
+  scripts/access-matrix
+  ```
 - `denied` が成功と判定されるのは、権限エラーまたはポリシーエラーの場合だけです。ネットワークやウェアハウスのエラーは実行を中断します(そうでないと「成功」に見えてしまうため)。
 - **わざと壊す:** `ALTER TAG HANBIT_GOV.TAGS.SENSITIVITY UNSET MASKING POLICY HANBIT_GOV.POLICIES.MASK_SENSITIVE_STRING;` を実行して再実行すると、`masked` のケースが「leak」で失敗します。`terraform apply` で元に戻します。
 - その後、マトリクス自身の読み取りを監査します: `sql/audit.sql`(ガイド 07)。
