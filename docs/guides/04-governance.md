@@ -76,6 +76,7 @@ scripts/access-matrix               # core cases (6 personas); add --stretch for
   done
   scripts/access-matrix
   ```
+- **A denial needs a positive control.** A missing grant or table also returns "denied", so every persona and object with a `denied` case also has a case that must succeed (`AUDITOR` holds no data roles and is the exception). For marketing: an aggregate by `AGE_BAND` and a count filtered on `CUSTOMER_ID` succeed, while selecting those rows or that column fails. Predict each result before you run the matrix.
 - `denied` passes only for privilege/policy errors. Network or warehouse errors abort the run (they would otherwise look like a "pass").
 - **Break it on purpose:** `ALTER TAG HANBIT_GOV.TAGS.SENSITIVITY UNSET MASKING POLICY HANBIT_GOV.POLICIES.MASK_SENSITIVE_STRING;` then re-run: the `masked` cases FAIL with "leak". Fix it with `terraform apply`.
 - Afterwards, audit the matrix's own reads: `sql/audit.sql` (guide 07).

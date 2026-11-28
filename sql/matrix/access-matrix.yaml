@@ -21,6 +21,9 @@ cases:
   - {role: MARKETING_ANALYST, object: HANBIT_CURATED.MARKETING.MARKETING, column: AGE_BAND, expect: denied}   # row-level select blocked by aggregation policy
   - {role: MARKETING_ANALYST, object: HANBIT_CURATED.MARKETING.MARKETING, column: CUSTOMER_ID, expect: denied}  # projection policy
   - {role: MARKETING_ANALYST, object: HANBIT_CURATED.CLAIMS.CLAIMS, column: DIAGNOSIS_CODE, expect: denied}
+  # positive controls: without these, a missing grant or table would make the denials above "pass"
+  - {role: MARKETING_ANALYST, object: HANBIT_CURATED.MARKETING.MARKETING, column: AGE_BAND, expect: visible, sql: "SELECT AGE_BAND, COUNT(*) FROM HANBIT_CURATED.MARKETING.MARKETING GROUP BY AGE_BAND"}   # aggregates are allowed
+  - {role: MARKETING_ANALYST, object: HANBIT_CURATED.MARKETING.MARKETING, column: CUSTOMER_ID, expect: visible, sql: "SELECT COUNT(*) FROM HANBIT_CURATED.MARKETING.MARKETING WHERE CUSTOMER_ID IS NOT NULL"}   # filtering on the identifier is allowed
   # --- auditor: no data roles at all
   - {role: AUDITOR, object: HANBIT_CURATED.CLAIMS.CLAIMS, column: DIAGNOSIS_CODE, expect: denied, warehouse: MONITOR_WH}
   # --- platform engineer: builds pipelines but never sees sensitive values
