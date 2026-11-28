@@ -1,6 +1,9 @@
+from pathlib import Path
+
 import pytest
 from snowflake.connector.errors import OperationalError, ProgrammingError
 
+from hanbit_gen.schema import DOMAINS, SCHEMAS
 from sfops import conn as conn_mod
 from sfops import matrix as matrix_mod
 from sfops.matrix import Case, MatrixInfraError, load_matrix, run_matrix
@@ -165,3 +168,18 @@ def test_main_closes_the_connection_even_when_the_matrix_errors(monkeypatch, tmp
     with pytest.raises(MatrixInfraError):
         matrix_mod.main(["--matrix", str(path)])
     assert state["closed"]
+
+
+def test_every_sensitive_raw_table_has_a_masked_case_for_the_platform_engineer():
+    root = Path(__file__).parents[1]
+    cases = load_matrix(root / "sql/matrix/access-matrix.yaml", include_stretch=True)
+    covered = {
+        c.object for c in cases if c.role == "DATA_PLATFORM_ENGINEER" and c.expect == "masked"
+    }
+    sensitive = {
+        f"HANBIT_RAW.{d.upper()}.{d.upper()}"
+        for d in DOMAINS
+        if any(col.sensitivity != "none" for col in SCHEMAS[d])
+    }
+    assert sensitive <= covered, sorted(sensitive - covered)
+    assert "HANBIT_RAW.CLAIMS.CLAIMS_STREAM" in covered

@@ -69,7 +69,7 @@ After `apply`, Terraform has created: `HANBIT_RAW/CURATED/MARTS/GOV`, 36 access 
 Column tags are applied in guide 04, after the CURATED tables exist (applying them earlier fails on missing columns).
 To test personas, put `grant_personas_to_user = "<your user>"` in the git-ignored `terraform.tfvars`; you can then `USE ROLE CLAIMS_ADJUSTER` etc. in Snowsight. Also run `USE SECONDARY ROLES NONE`, or your other roles still apply (guide 04).
 
-Design rules enforced here: no direct grants to users except persona roles; `DATA_PLATFORM_ENGINEER` has RW on RAW/CURATED but (after guide 04) sees masked PII; `AUDITOR` and `SECURITY_ADMIN_FN` hold no data roles at all.
+Design rules enforced here: no direct grants to users except persona roles; `DATA_PLATFORM_ENGINEER` has RW on RAW/CURATED but (after guide 04) sees masked values in both; only `TF_ADMIN`, which owns the pipeline, is exempt from masking; `AUDITOR` and `SECURITY_ADMIN_FN` hold no data roles at all.
 
 Cloud mapping: tag + masking policy ≈ Lake Formation LF-Tags or BigQuery policy tags with column-level security.
 

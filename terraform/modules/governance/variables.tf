@@ -5,9 +5,9 @@ variable "column_sensitivity" {
 }
 
 variable "tag_layers" {
-  description = "Layers whose tables receive column tags. Tables must exist (run scripts/load-batch first)."
+  description = "Layers whose tables receive column tags. Tables must exist (scripts/load-batch, then scripts/apply-curated)."
   type        = list(string)
-  default     = ["HANBIT_CURATED"] # never RAW: Dynamic Tables read RAW as TF_ADMIN and would persist masked values
+  default     = ["HANBIT_RAW", "HANBIT_CURATED"] # safe for RAW because the masking policies exempt TF_ADMIN
 }
 
 variable "apply_column_tags" {

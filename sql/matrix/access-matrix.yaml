@@ -27,6 +27,13 @@ cases:
   - {role: DATA_PLATFORM_ENGINEER, object: HANBIT_CURATED.CLAIMS.CLAIMS, column: DIAGNOSIS_CODE, expect: masked, warehouse: TRANSFORM_WH}
   - {role: DATA_PLATFORM_ENGINEER, object: HANBIT_CURATED.UNDERWRITING.UNDERWRITING, column: RRN, expect: masked, warehouse: TRANSFORM_WH}
   - {role: DATA_PLATFORM_ENGINEER, object: HANBIT_CURATED.LENDING.LENDING, column: CREDIT_SCORE, expect: masked, warehouse: TRANSFORM_WH}
+  # --- the same engineer holds RAW read/write, so RAW must be masked too
+  - {role: DATA_PLATFORM_ENGINEER, object: HANBIT_RAW.CLAIMS.CLAIMS, column: DIAGNOSIS_CODE, expect: masked, warehouse: TRANSFORM_WH}
+  - {role: DATA_PLATFORM_ENGINEER, object: HANBIT_RAW.UNDERWRITING.UNDERWRITING, column: RRN, expect: masked, warehouse: TRANSFORM_WH}
+  - {role: DATA_PLATFORM_ENGINEER, object: HANBIT_RAW.LENDING.LENDING, column: CREDIT_SCORE, expect: masked, warehouse: TRANSFORM_WH}
+  - {role: DATA_PLATFORM_ENGINEER, object: HANBIT_RAW.FINANCE.FINANCE, column: AMOUNT, expect: masked, warehouse: TRANSFORM_WH}
+  # stretch: the _STREAM table has rows only after the streaming step of guide 03
+  - {role: DATA_PLATFORM_ENGINEER, object: HANBIT_RAW.CLAIMS.CLAIMS_STREAM, column: DIAGNOSIS_CODE, expect: masked, warehouse: TRANSFORM_WH, stretch: true}
   # --- stretch: cross-domain entitlements
   - {role: FINANCE_CONTROLLER, object: HANBIT_CURATED.FINANCE.FINANCE, column: AMOUNT, expect: visible, stretch: true}
   - {role: FINANCE_CONTROLLER, object: HANBIT_CURATED.LENDING.LENDING, column: CREDIT_SCORE, expect: denied, stretch: true}

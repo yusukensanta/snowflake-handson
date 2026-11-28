@@ -40,13 +40,30 @@ resource "snowflake_tag" "sensitivity" {
 }
 
 locals {
-  tag_targets = var.apply_column_tags ? {
-    for pair in setproduct(var.tag_layers, keys(var.column_sensitivity)) :
-    "${pair[0]}.${pair[1]}" => {
-      column = "\"${pair[0]}\".\"${upper(split(".", pair[1])[0])}\".\"${upper(split(".", pair[1])[0])}\".\"${upper(split(".", pair[1])[1])}\""
-      value  = upper(var.column_sensitivity[pair[1]])
+  # RAW has a batch and a Snowpipe Streaming table per domain, with the same sensitive columns. Other layers have one.
+  table_suffixes = { HANBIT_RAW = ["", "_STREAM"] }
+
+  tag_columns = var.apply_column_tags ? flatten([
+    for layer in var.tag_layers : [
+      for column, sensitivity in var.column_sensitivity : [
+        for suffix in lookup(local.table_suffixes, layer, [""]) : {
+          layer  = layer
+          domain = split(".", column)[0]
+          table  = "${split(".", column)[0]}${suffix}"
+          column = split(".", column)[1]
+          value  = upper(sensitivity)
+        }
+      ]
+    ]
+  ]) : []
+
+  tag_targets = {
+    for t in local.tag_columns :
+    "${t.layer}.${t.table}.${t.column}" => {
+      column = "\"${t.layer}\".\"${upper(t.domain)}\".\"${upper(t.table)}\".\"${upper(t.column)}\""
+      value  = t.value
     }
-  } : {}
+  }
 }
 
 resource "snowflake_tag_association" "column" {
@@ -58,6 +75,8 @@ resource "snowflake_tag_association" "column" {
 }
 
 # ---- Tag-based masking: one policy per data type; the logic branches on the tag value. ----
+# TF_ADMIN is exempt first: it owns the Dynamic Tables, which refresh as their owner role, so without the exemption
+# the tagged RAW columns would be stored masked in CURATED. No persona inherits TF_ADMIN.
 resource "snowflake_masking_policy" "sensitive_string" {
   database = snowflake_database.gov.name
   schema   = snowflake_schema.policies.name
@@ -68,15 +87,17 @@ resource "snowflake_masking_policy" "sensitive_string" {
   }
   return_data_type = "VARCHAR"
   body             = <<-EOT
-    CASE SYSTEM$GET_TAG_ON_CURRENT_COLUMN('HANBIT_GOV.TAGS.SENSITIVITY')
-      WHEN 'PII' THEN CASE
-        WHEN IS_ROLE_IN_SESSION('UNDERWRITER') OR IS_ROLE_IN_SESSION('LOAN_OFFICER') THEN VAL
-        WHEN IS_ROLE_IN_SESSION('FRAUD_ANALYST') THEN SHA2(VAL, 256)
-        ELSE '***MASKED***' END
-      WHEN 'HEALTH' THEN CASE
-        WHEN IS_ROLE_IN_SESSION('CLAIMS_ADJUSTER') THEN VAL
-        ELSE '***MASKED***' END
-      ELSE '***MASKED***'
+    CASE WHEN IS_ROLE_IN_SESSION('TF_ADMIN') THEN VAL ELSE
+      CASE SYSTEM$GET_TAG_ON_CURRENT_COLUMN('HANBIT_GOV.TAGS.SENSITIVITY')
+        WHEN 'PII' THEN CASE
+          WHEN IS_ROLE_IN_SESSION('UNDERWRITER') OR IS_ROLE_IN_SESSION('LOAN_OFFICER') THEN VAL
+          WHEN IS_ROLE_IN_SESSION('FRAUD_ANALYST') THEN SHA2(VAL, 256)
+          ELSE '***MASKED***' END
+        WHEN 'HEALTH' THEN CASE
+          WHEN IS_ROLE_IN_SESSION('CLAIMS_ADJUSTER') THEN VAL
+          ELSE '***MASKED***' END
+        ELSE '***MASKED***'
+      END
     END
   EOT
 }
@@ -91,10 +112,12 @@ resource "snowflake_masking_policy" "sensitive_number" {
   }
   return_data_type = "NUMBER"
   body             = <<-EOT
-    CASE SYSTEM$GET_TAG_ON_CURRENT_COLUMN('HANBIT_GOV.TAGS.SENSITIVITY')
-      WHEN 'CREDIT' THEN CASE WHEN IS_ROLE_IN_SESSION('LOAN_OFFICER') THEN VAL ELSE NULL END
-      WHEN 'FINANCIAL' THEN CASE WHEN IS_ROLE_IN_SESSION('FINANCE_CONTROLLER') THEN VAL ELSE NULL END
-      ELSE NULL
+    CASE WHEN IS_ROLE_IN_SESSION('TF_ADMIN') THEN VAL ELSE
+      CASE SYSTEM$GET_TAG_ON_CURRENT_COLUMN('HANBIT_GOV.TAGS.SENSITIVITY')
+        WHEN 'CREDIT' THEN CASE WHEN IS_ROLE_IN_SESSION('LOAN_OFFICER') THEN VAL ELSE NULL END
+        WHEN 'FINANCIAL' THEN CASE WHEN IS_ROLE_IN_SESSION('FINANCE_CONTROLLER') THEN VAL ELSE NULL END
+        ELSE NULL
+      END
     END
   EOT
 }
