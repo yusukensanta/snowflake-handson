@@ -67,7 +67,7 @@ After step 5 (the drift), the same command must show `LAB_IMPORT_WH` changing `w
 After `apply`, Terraform has created: `HANBIT_RAW/CURATED/MARTS/GOV`, 36 access roles (`RAW_CLAIMS_RO`, `CURATED_LENDING_RW`, ...), the nine persona roles with their access-role grants and warehouse `USAGE`, and the `SENSITIVITY` tag in `HANBIT_GOV.TAGS`.
 
 Column tags are applied in guide 04, after the CURATED tables exist (applying them earlier fails on missing columns).
-To test personas, put `grant_personas_to_user = "<your user>"` in the git-ignored `terraform.tfvars`; you can then `USE ROLE CLAIMS_ADJUSTER` etc. in Snowsight.
+To test personas, put `grant_personas_to_user = "<your user>"` in the git-ignored `terraform.tfvars`; you can then `USE ROLE CLAIMS_ADJUSTER` etc. in Snowsight. Also run `USE SECONDARY ROLES NONE`, or your other roles still apply (guide 04).
 
 Design rules enforced here: no direct grants to users except persona roles; `DATA_PLATFORM_ENGINEER` has RW on RAW/CURATED but (after guide 04) sees masked PII; `AUDITOR` and `SECURITY_ADMIN_FN` hold no data roles at all.
 

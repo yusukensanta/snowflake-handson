@@ -59,7 +59,7 @@ snow sql -c handson_tf -q "SELECT * FROM TABLE(HANBIT_CURATED.INFORMATION_SCHEMA
 scripts/access-matrix                                                               # コアのケースがすべて成功する
 scripts/verify-step 04 --execute
 ```
-2 つのマスキングポリシーと `RAP_REGION` が一覧に表示され、3 つ目の結果にタグ付きの列が出ること(空なら列タグはまだ未適用です)、マトリクスに `FAIL` の行が出ないこと。前提: ガイド 05 の第 1 節が完了していて(CURATED テーブルがある)、上の `terraform` コマンドでは `source scripts/tf-env` が有効であること。Snowsight でペルソナとして確認するには、`USE ROLE CLAIMS_ADJUSTER;` のあと `SELECT * FROM HANBIT_CURATED.CLAIMS.CLAIMS LIMIT 5;` を実行します(ガイド 02 の `grant_personas_to_user` が必要です。ソウルの行だけが見え、このロールは診断を読めますが、他のペルソナにはマスクされます。これはアクセスマトリクスが確認します)。
+2 つのマスキングポリシーと `RAP_REGION` が一覧に表示され、3 つ目の結果にタグ付きの列が出ること(空なら列タグはまだ未適用です)、マトリクスに `FAIL` の行が出ないこと。前提: ガイド 05 の第 1 節が完了していて(CURATED テーブルがある)、上の `terraform` コマンドでは `source scripts/tf-env` が有効であること。Snowsight でペルソナとして確認するには、同じワークシートで `USE ROLE CLAIMS_ADJUSTER;`、`USE SECONDARY ROLES NONE;`、`SELECT * FROM HANBIT_CURATED.CLAIMS.CLAIMS LIMIT 5;` の順に実行します。2 つ目は省略しないでください。ユーザーは[デフォルトですべてのセカンダリロールが有効](https://docs.snowflake.com/en/release-notes/bcr-bundles/2024_08/bcr-1692)で、[`IS_ROLE_IN_SESSION`](https://docs.snowflake.com/en/sql-reference/functions/is_role_in_session) はそれらも判定対象にするため、このペルソナに見えてはいけない行や値が見える可能性があります(ガイド 02 の `grant_personas_to_user` が必要です。ソウルの行だけが見え、このロールは診断を読めますが、他のペルソナにはマスクされます。これはアクセスマトリクスが確認します)。
 
 ## 検証: アクセスマトリクス
 テストできないガバナンスは、制御ではなく主張にすぎません。`sql/matrix/access-matrix.yaml` に、ペルソナ × オブジェクト × 期待結果(`visible`、`masked`、`hashed`、`denied`、`rows`、`regions`)を列挙しています。ランナーは `USE ROLE` でロールを切り替えてクエリを実行し、結果を比較します。

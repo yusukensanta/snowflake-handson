@@ -22,7 +22,7 @@ Terraform の `monitoring` モジュールが、`SNOWFLAKE.ACCOUNT_USAGE` 上に
 `ACCOUNT_USAGE` のデータは最大で数時間遅れます。リアルタイムには `INFORMATION_SCHEMA` のテーブル関数を使います。クラウドとの対応: これらのビュー ≈ CloudTrail + CloudWatch メトリクス / Cloud Audit Logs + Monitoring。
 
 ## 2. ID とネットワークの強化
-`governance` は `NP_HANDSON`、`AP_HUMAN`(MFA 必須)、`SP_HUMAN`(アイドル 30 分)を作成し(**強制はしません**)、`AP_SERVICE`(鍵ペアのみ)も作成します。`AP_SERVICE` の `TERRAFORM` ユーザーへの適用は `scripts/apply-policies` が行います。
+`governance` は `AP_HUMAN`(MFA 必須)、`SP_HUMAN`(アイドル 30 分)、`AP_SERVICE`(鍵ペアのみ)を作成します。ネットワークポリシー `NP_HANDSON` は、`allowed_ips` を設定した場合にのみ作成します。デフォルトでは `AP_HUMAN` と `NP_HANDSON` は**強制されず**、`SP_HUMAN` を適用する処理はこのリポジトリにありません。`AP_SERVICE` の `TERRAFORM` ユーザーへの適用は `scripts/apply-policies` が行います。
 
 **CI([ガイド 08](08-ci-and-apply.md))を設定する場合、アカウントへの強制はスキップします。** `terraform.tfvars` と `TFVARS_JSON` のどちらでも、`enforce_account_policies` は `false` のままにしてください。このフラグは `NP_HANDSON` と `AP_HUMAN` をアカウント全体に適用します。アカウントの[ネットワークポリシー](https://docs.snowflake.com/en/user-guide/network-policies)は、より具体的なポリシーを持たないすべてのユーザー(`TERRAFORM` と plan 用ユーザーを含む)に適用されるため、GitHub ホストランナーがサインインできなくなります。スキップした場合、両ポリシーは適用されないままになります。すでに強制した場合は、ガイド 08 の前にフラグを `false` にして apply してください。
 
