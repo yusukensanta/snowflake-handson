@@ -10,12 +10,16 @@ def curated_dynamic_tables_sql() -> str:
         cols = [c.name.upper() for c in SCHEMAS[d]]
         key = cols[0]
         select = ",\n  ".join(cols)
+        source = f"HANBIT_RAW.{d.upper()}.{d.upper()}"
         if "CUSTOMER_ID" in cols:
-            select += ",\n  SHA2(CUSTOMER_ID || '|hanbit-pseudo-v1', 256) AS CUSTOMER_PSEUDO_ID"
+            # The salt is a secret row (sql/pseudo_salt.sql), never a literal here. A CROSS JOIN rather than a scalar
+            # subquery keeps incremental refresh possible; an empty salt table yields no rows, so it fails visibly.
+            select += ",\n  SHA2(S.SALT || CUSTOMER_ID, 256) AS CUSTOMER_PSEUDO_ID"
+            source += "\nCROSS JOIN HANBIT_GOV.SECRETS.PSEUDO_SALT AS S"
         out.append(
             f"CREATE DYNAMIC TABLE IF NOT EXISTS HANBIT_CURATED.{d.upper()}.{d.upper()}\n"
             f"  TARGET_LAG = '1 hour'\n  WAREHOUSE = TRANSFORM_WH\n  AS\n"
-            f"SELECT\n  {select}\nFROM HANBIT_RAW.{d.upper()}.{d.upper()}\n"
+            f"SELECT\n  {select}\nFROM {source}\n"
             f"QUALIFY ROW_NUMBER() OVER (PARTITION BY {key} ORDER BY {key}) = 1;\n"
         )
     return "\n".join(out)

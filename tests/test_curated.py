@@ -1,5 +1,11 @@
+import re
+import subprocess
+from pathlib import Path
+
 from hanbit_gen.curated import curated_dynamic_tables_sql, dmf_sql
 from hanbit_gen.schema import DOMAINS, SCHEMAS
+
+ROOT = Path(__file__).parents[1]
 
 
 def test_one_dynamic_table_per_domain_with_target_lag_and_warehouse():
@@ -21,10 +27,28 @@ def test_sensitive_columns_keep_names_so_tag_policies_apply():
         assert c.name.upper() in sql
 
 
-def test_pseudo_id_is_keyed_hash_not_plain_customer_id():
+def test_pseudo_id_hashes_a_secret_salt_with_the_customer_id():
     sql = curated_dynamic_tables_sql()
-    assert "SHA2(CUSTOMER_ID || '|hanbit-pseudo-v1', 256) AS CUSTOMER_PSEUDO_ID" in sql
-    assert sql.count("CUSTOMER_PSEUDO_ID") == sum(1 for d in DOMAINS if any(c.name == "customer_id" for c in SCHEMAS[d]))
+    salted = sum(1 for d in DOMAINS if any(c.name == "customer_id" for c in SCHEMAS[d]))
+    assert sql.count("SHA2(S.SALT || CUSTOMER_ID, 256) AS CUSTOMER_PSEUDO_ID") == salted
+    # a join, not a scalar subquery: subqueries outside FROM force a full refresh
+    assert sql.count("CROSS JOIN HANBIT_GOV.SECRETS.PSEUDO_SALT AS S") == salted
+
+
+def test_no_salt_is_committed_in_the_generated_sql():
+    assert not re.search(r"SHA2\([^)]*'", curated_dynamic_tables_sql())
+
+
+def test_salt_is_generated_inside_snowflake_and_never_replaced():
+    sql = (ROOT / "sql/pseudo_salt.sql").read_text()
+    assert "CREATE TABLE IF NOT EXISTS HANBIT_GOV.SECRETS.PSEUDO_SALT" in sql
+    assert "SELECT UUID_STRING() || UUID_STRING()" in sql and "WHERE N = 0" in sql
+    assert not re.search(r"\b(DELETE|UPDATE|TRUNCATE|OVERWRITE|OR REPLACE|GRANT)\b", re.sub(r"--.*", "", sql))
+
+
+def test_apply_curated_creates_the_salt_before_the_tables_that_join_it():
+    r = subprocess.run([str(ROOT / "scripts/apply-curated")], check=True, capture_output=True, text=True)
+    assert 0 <= r.stdout.index("pseudo_salt.sql") < r.stdout.index("curated.sql")
 
 
 def test_dmf_sql_attaches_null_and_duplicate_checks_on_key_columns():
@@ -35,8 +59,6 @@ def test_dmf_sql_attaches_null_and_duplicate_checks_on_key_columns():
 
 
 def test_committed_sql_files_in_sync():
-    from pathlib import Path
-
-    root = Path(__file__).parents[1] / "sql"
+    root = ROOT / "sql"
     assert (root / "curated.sql").read_text() == curated_dynamic_tables_sql()
     assert (root / "dmf.sql").read_text() == dmf_sql()

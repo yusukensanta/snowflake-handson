@@ -12,6 +12,7 @@ set -- "${REST_ARGS[@]+"${REST_ARGS[@]}"}"
 while [ $# -gt 0 ]; do
   case "$1" in --connection) conn="$2"; shift 2 ;; --no-dmf) dmf=0; shift ;; *) log_err "unknown arg $1"; exit 64 ;; esac
 done
+run snow sql -c "$conn" -f "$here/../sql/pseudo_salt.sql"   # secret salt the Dynamic Tables join
 run snow sql -c "$conn" -f "$here/../sql/curated.sql"
 [ "$dmf" = "1" ] && run snow sql -c "$conn" -f "$here/../sql/dmf.sql"
 done_msg "next: scripts/apply-policies --execute, then scripts/access-matrix. When done for the day: scripts/cost-guard --suspend-all --execute"
