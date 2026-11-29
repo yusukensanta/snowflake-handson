@@ -39,7 +39,7 @@
 | **Planned** | **~53** |
 | Reserve / hard stop | ~20 / 80 |
 
-Guardrails (resource monitor, auto-suspend 60 s) are created **before** any workload.
+Guardrails (resource monitor, auto-suspend 60 s) are created **before** any workload. Whichever day you stop, finish with [teardown](09-teardown.md) so nothing keeps spending.
 
 ## Scripts preview by default
 A script that changes something (Snowflake, GitHub, your machine or the repo files) only shows what it would do, and ends with `[preview] nothing was changed`. Add `--execute` to act (`scripts/teardown` also needs `--yes`). Read-only checks such as `scripts/check-secrets`, `scripts/cost-report`, `scripts/cost-guard --status` and `scripts/access-matrix` need no flag.
@@ -49,7 +49,7 @@ Every new terminal needs the key passphrase; Terraform commands also need `scrip
 ```bash
 cd snowflake-handson
 read -rs "PRIVATE_KEY_PASSPHRASE?Key passphrase: " && echo && export PRIVATE_KEY_PASSPHRASE   # zsh; bash: read -rsp 'Key passphrase: ' PRIVATE_KEY_PASSPHRASE; echo; export PRIVATE_KEY_PASSPHRASE
-source scripts/tf-env      # only before terraform commands (guides 02, 04, 05, 07)
+source scripts/tf-env      # only before terraform commands (guides 02, 04, 05, 07, 09)
 ```
 Each guide ends with a **Verify** block: the exact commands, what to expect, and where to see the same state in Snowsight. `scripts/verify-step N` runs the read-only check; add `--execute` to also record it in `.progress/state.json`.
 

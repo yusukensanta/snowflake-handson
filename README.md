@@ -20,9 +20,10 @@ proven by an automated access test matrix, plus monitoring, FinOps and a clean t
 | 4-5 | [04 Governance](docs/guides/04-governance.md) | Governance: tags, masking, row access, access matrix |
 | 5 | [05 Transform & Iceberg](docs/guides/05-transform-and-iceberg.md) (part 2) | Iceberg v3 |
 | 6 | [06 BI & AI](docs/guides/06-bi-and-ai.md) | BI and AI |
-| 7 | [07 Monitoring & FinOps](docs/guides/07-monitoring-finops-teardown.md) | Monitoring, FinOps, teardown |
+| 7 | [07 Monitoring & FinOps](docs/guides/07-monitoring-finops-teardown.md) | Monitoring, FinOps |
 | 7+ | [08 CI & apply](docs/guides/08-ci-and-apply.md) | CI and apply from GitHub Actions |
 | opt | [Appendix AWS](docs/guides/appendix-aws.md) | Your own S3 bucket |
+| end | [09 Teardown](docs/guides/09-teardown.md) | Remove everything: last, or whenever you stop |
 
 ## Cost
 Planned ~53 credits (about $240 at $4.50), reserve ~20, hard stop 80 credits via resource monitor

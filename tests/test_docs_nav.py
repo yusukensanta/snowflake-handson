@@ -80,3 +80,12 @@ def test_nav_check_still_fails_on_stale_guides_without_writing(tmp_path):
 def test_nav_rejects_bad_flags(tmp_path, flags):
     script, guide = make_tree(tmp_path)
     assert run_nav(script, *flags).returncode == 64 and guide.read_text() == "# T\n"
+
+
+def test_teardown_is_the_last_guide_and_the_only_one_that_destroys():
+    # Optional guides need the live account, so a learner reading in order must reach teardown after them.
+    assert runpy.run_path(str(ROOT / "scripts/sync_doc_nav.py"))["ORDER"][-1] == "09-teardown"
+    for guides in ("docs/guides", "docs/ja/guides"):
+        destroying = [f.stem for f in sorted((ROOT / guides).glob("*.md"))
+                      if "scripts/teardown --execute --yes" in f.read_text()]
+        assert destroying == ["09-teardown"], guides

@@ -8,7 +8,7 @@
 
 Business rule: **plan anywhere, apply only from CI after a human approves.** The first apply (guide 02) bootstraps the account from a laptop; once CI is set up, switch to this flow.
 
-> **Check before you start (2026-11-28):** HashiCorp reports an open incident, [Temporary limitations for users on Free Subscription](https://status.hashicorp.com/incidents/01M7XJY4CWY8VQHDC8WFQKEZ47): new free organizations cannot be created (`Free tier organizations created by user limit reached`). If you have no HCP Terraform organization, check the [status page](https://status.hashicorp.com) or contact [HashiCorp Support](https://www.hashicorp.com/support). This guide is optional: the pipeline works without it, and you can go on to teardown ([guide 07](07-monitoring-finops-teardown.md)). An organization in the HCP portal (`portal.cloud.hashicorp.com`) alone may not be visible to Terraform.
+> **Check before you start (2026-11-28):** HashiCorp reports an open incident, [Temporary limitations for users on Free Subscription](https://status.hashicorp.com/incidents/01M7XJY4CWY8VQHDC8WFQKEZ47): new free organizations cannot be created (`Free tier organizations created by user limit reached`). If you have no HCP Terraform organization, check the [status page](https://status.hashicorp.com) or contact [HashiCorp Support](https://www.hashicorp.com/support). This guide is optional: the pipeline works without it, and you can go on to teardown ([guide 09](09-teardown.md)). An organization in the HCP portal (`portal.cloud.hashicorp.com`) alone may not be visible to Terraform.
 
 ## Workflows
 | File | Runs | Does |

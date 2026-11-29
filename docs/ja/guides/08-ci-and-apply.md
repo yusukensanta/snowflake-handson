@@ -8,7 +8,7 @@
 
 業務上のルール: **plan はどこでも、apply は人間が承認した後に CI からのみ。** 最初の apply(ガイド 02)はアカウントのブートストラップのためローカルから行い、CI を設定した後はこのフローに切り替えます。
 
-> **開始前に確認(2026-11-28):** HashiCorp は未解決の障害 [Temporary limitations for users on Free Subscription](https://status.hashicorp.com/incidents/01M7XJY4CWY8VQHDC8WFQKEZ47) を公表しており、無料の組織を新規作成できません(`Free tier organizations created by user limit reached`)。HCP Terraform の組織がない場合は、[ステータスページ](https://status.hashicorp.com)を確認するか、[HashiCorp サポート](https://www.hashicorp.com/support)に連絡してください。このガイドは任意です。パイプラインはこのガイドなしで動作するため、後片付け([ガイド 07](07-monitoring-finops-teardown.md))に進めます。HCP ポータル(`portal.cloud.hashicorp.com`)の組織だけでは、Terraform から見えない場合があります。
+> **開始前に確認(2026-11-28):** HashiCorp は未解決の障害 [Temporary limitations for users on Free Subscription](https://status.hashicorp.com/incidents/01M7XJY4CWY8VQHDC8WFQKEZ47) を公表しており、無料の組織を新規作成できません(`Free tier organizations created by user limit reached`)。HCP Terraform の組織がない場合は、[ステータスページ](https://status.hashicorp.com)を確認するか、[HashiCorp サポート](https://www.hashicorp.com/support)に連絡してください。このガイドは任意です。パイプラインはこのガイドなしで動作するため、後片付け([ガイド 09](09-teardown.md))に進めます。HCP ポータル(`portal.cloud.hashicorp.com`)の組織だけでは、Terraform から見えない場合があります。
 
 ## ワークフロー
 | ファイル | 実行タイミング | 内容 |
