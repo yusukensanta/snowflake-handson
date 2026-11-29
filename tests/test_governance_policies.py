@@ -74,3 +74,9 @@ def test_column_tags_cover_raw_and_curated_by_default():
 def test_raw_stream_tables_are_tagged_too():
     # <DOMAIN>_STREAM tables hold the same sensitive columns as the batch tables.
     assert re.search(r'HANBIT_RAW\s*=\s*\["",\s*"_STREAM"\]', TF)
+
+
+@pytest.mark.parametrize("name", ["sensitive_string", "sensitive_number"])
+def test_masking_policies_return_no_guessable_hash(name):
+    # An unsalted SHA2 of an ID or phone number can be reversed by hashing every candidate.
+    assert "SHA2(" not in policy_body(name)

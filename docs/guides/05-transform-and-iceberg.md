@@ -14,9 +14,11 @@ scripts/gen-data --execute --emit-curated sql/curated.sql  # already committed; 
 scripts/apply-curated                              # preview
 scripts/apply-curated --execute                    # 6 Dynamic Tables in HANBIT_CURATED + data metric functions
 ```
-What the curated layer does: deduplicates on the business key, keeps the column names (so tag-based masking applies unchanged), and adds `CUSTOMER_PSEUDO_ID = SHA2(customer_id || salt)` so fraud and marketing can join without raw identifiers.
+What the curated layer does: deduplicates on the business key, keeps the column names (so tag-based masking applies unchanged), and adds `CUSTOMER_PSEUDO_ID = SHA2(secret salt || customer_id)` so fraud and marketing can join without raw identifiers.
 
-**Why `IF NOT EXISTS`:** `CREATE OR REPLACE` would silently drop the masking/row policies attached to the table. If you change a definition, drop that table deliberately, recreate, then re-run `scripts/apply-policies --execute`.
+**A hash is a pseudonym only if the input cannot be guessed.** Customer ids have 7 digits, so with a salt published in a repo anyone could hash all 10 million candidates and match them. `sql/pseudo_salt.sql` therefore generates a random salt inside Snowflake, in `HANBIT_GOV.SECRETS`, readable by `TF_ADMIN` only; `apply-curated` runs it first and never replaces an existing value. Know the limits: whoever holds `TF_ADMIN` can recompute pseudonyms, replacing the salt breaks joins with earlier data, and `CUSTOMER_ID` itself is still in CURATED, so the pseudonym protects data that leaves CURATED (section 2). To see the difference, compare in a worksheet: `SHA2('C0000001', 256)` is the same for everyone; the stored `CUSTOMER_PSEUDO_ID` is not.
+
+**Why `IF NOT EXISTS`:** `CREATE OR REPLACE` would silently drop the masking/row policies attached to the table. If you change a definition (or `git pull` a changed one), drop that table deliberately (`DROP DYNAMIC TABLE HANBIT_CURATED.<DOMAIN>.<DOMAIN>`) and re-run `scripts/apply-curated --execute`. Column tags and policies go with the dropped table, so then run `terraform apply` and `scripts/apply-policies --execute` (guide 04). `CLAIMS_FACT` in section 2 is also a copy: drop it before re-running `sql/iceberg.sql`.
 
 **Lag versus cost:** `TARGET_LAG = '1 hour'` keeps refreshes rare. A 1-minute lag would keep `TRANSFORM_WH` awake and cost many times more. Measure: after one day compare `V_CREDITS_BY_WAREHOUSE` for `TRANSFORM_WH`. Suspend when idle:
 ```bash

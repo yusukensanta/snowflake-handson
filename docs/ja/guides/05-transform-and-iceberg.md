@@ -14,9 +14,11 @@ scripts/gen-data --execute --emit-curated sql/curated.sql  # コミット済み�
 scripts/apply-curated                              # プレビュー
 scripts/apply-curated --execute                    # HANBIT_CURATED に Dynamic Table 6 つとデータメトリックファンクション
 ```
-CURATED 層で行うこと: ビジネスキーで重複排除し、列名を維持して(タグベースのマスキングがそのまま効くように)、`CUSTOMER_PSEUDO_ID = SHA2(customer_id || ソルト)` を追加します。これにより、不正対策やマーケティングは生の識別子なしで結合できます。
+CURATED 層で行うこと: ビジネスキーで重複排除し、列名を維持して(タグベースのマスキングがそのまま効くように)、`CUSTOMER_PSEUDO_ID = SHA2(秘密のソルト || customer_id)` を追加します。これにより、不正対策やマーケティングは生の識別子なしで結合できます。
 
-**`IF NOT EXISTS` を使う理由:** `CREATE OR REPLACE` は、テーブルに付けたマスキング/行ポリシーを黙って削除してしまいます。定義を変えるときは、そのテーブルを意図的に削除して作り直し、`scripts/apply-policies --execute` を再実行してください。
+**ハッシュが仮名になるのは、入力を推測できない場合だけです。** 顧客 ID は 7 桁なので、ソルトがリポジトリで公開されていると、誰でも 1,000 万通りの候補をすべてハッシュ化して突き合わせられます。そのため `sql/pseudo_salt.sql` は、ランダムなソルトを Snowflake 内で生成して `HANBIT_GOV.SECRETS` に保存し、読めるのは `TF_ADMIN` だけにします。`apply-curated` はこれを最初に実行し、既存の値は置き換えません。限界も理解してください。`TF_ADMIN` を持つ人は仮名を再計算でき、ソルトを置き換えると以前のデータとの結合が壊れます。また `CUSTOMER_ID` 自体は CURATED に残るため、仮名が保護するのは CURATED の外に出るデータ(第 2 節)です。違いを確かめるには、ワークシートで比べてください。`SHA2('C0000001', 256)` は誰が実行しても同じ値ですが、保存された `CUSTOMER_PSEUDO_ID` は異なります。
+
+**`IF NOT EXISTS` を使う理由:** `CREATE OR REPLACE` は、テーブルに付けたマスキング/行ポリシーを黙って削除してしまいます。定義を変えるとき(または変更された定義を `git pull` したとき)は、そのテーブルを意図的に削除し(`DROP DYNAMIC TABLE HANBIT_CURATED.<DOMAIN>.<DOMAIN>`)、`scripts/apply-curated --execute` を再実行してください。列タグとポリシーは削除したテーブルと一緒に消えるので、続けて `terraform apply` と `scripts/apply-policies --execute` を実行します(ガイド 04)。第 2 節の `CLAIMS_FACT` もコピーなので、`sql/iceberg.sql` を再実行する前に削除してください。
 
 **ラグとコスト:** `TARGET_LAG = '1 hour'` なら更新は少なく済みます。ラグ 1 分では `TRANSFORM_WH` が起き続け、コストが何倍にもなります。計測するには、1 日後に `TRANSFORM_WH` の `V_CREDITS_BY_WAREHOUSE` を比較します。使わないときはサスペンドします:
 ```bash
