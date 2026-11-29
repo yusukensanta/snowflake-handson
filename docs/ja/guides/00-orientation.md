@@ -39,7 +39,7 @@
 | **計画合計** | **約 53** |
 | 予備 / ハードストップ | 約 20 / 80 |
 
-ガードレール(リソースモニター、auto-suspend 60 秒)は、**どのワークロードより先に**作成します。
+ガードレール(リソースモニター、auto-suspend 60 秒)は、**どのワークロードより先に**作成します。どの日にやめる場合も、最後に[後片付け](09-teardown.md)を実行して、費用が発生し続けないようにしてください。
 
 ## スクリプトは既定でプレビュー
 何かを変更するスクリプト(Snowflake、GitHub、手元のマシン、リポジトリのファイル)は、実行内容を表示するだけで、最後に `[preview] nothing was changed` と出力します。実際に実行するには `--execute` を付けます(`scripts/teardown` は `--yes` も必要です)。`scripts/check-secrets`、`scripts/cost-report`、`scripts/cost-guard --status`、`scripts/access-matrix` などの読み取り専用のチェックにフラグは不要です。
@@ -49,7 +49,7 @@
 ```bash
 cd snowflake-handson
 read -rs "PRIVATE_KEY_PASSPHRASE?Key passphrase: " && echo && export PRIVATE_KEY_PASSPHRASE   # zsh。bash では: read -rsp 'Key passphrase: ' PRIVATE_KEY_PASSPHRASE; echo; export PRIVATE_KEY_PASSPHRASE
-source scripts/tf-env      # terraform コマンドの前だけ(ガイド 02、04、05、07)
+source scripts/tf-env      # terraform コマンドの前だけ(ガイド 02、04、05、07、09)
 ```
 各ガイドの末尾には**確認**ブロックがあり、実行するコマンド、期待する結果、Snowsight で同じ状態を見る場所を示します。`scripts/verify-step N` は読み取り専用のチェックを実行します。`--execute` を付けると、結果を `.progress/state.json` にも記録します。
 

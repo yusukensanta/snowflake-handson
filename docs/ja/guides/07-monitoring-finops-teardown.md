@@ -1,4 +1,4 @@
-# 07 · 監視、FinOps、後片付け
+# 07 · 監視と FinOps
 
 <!-- nav:top -->
 [🏠 7日間の流れ](../../../README.ja.md#7日間の流れ) · ← [06 BI と AI](06-bi-and-ai.md) · [08 CI と apply](08-ci-and-apply.md) →
@@ -60,30 +60,17 @@ scripts/cost-guard --suspend-all --execute
 
 **モニターの対象外:** [リソースモニター](https://docs.snowflake.com/en/user-guide/resource-monitors)が扱うのはウェアハウスだけです。ガイド 05 のデータ品質チェック(レポートの `DATA_QUALITY_MONITORING`)、サーバーレスタスク、Snowpipe Streaming などのサーバーレス機能は、集計も停止もされません。`scripts/cost-report` の該当行を確認するか、[予算(budget)](https://docs.snowflake.com/en/user-guide/budgets)を追加してください。`scripts/cost-guard --suspend-all --execute` はウェアハウス、Dynamic Table、そのデータ品質チェックをサスペンドしますが、アラート、タスク、パイプは対象外です。再開方法はガイド 05 を参照してください。
 
-## 5. 後片付け
-`terraform destroy` は認証情報を `SNOWFLAKE_*` 変数から読み取りますが、`scripts/teardown` はそれらを読み込みません。リポジトリのルートで、すべて同じシェルで実行してください:
-```bash
-read -rs PRIVATE_KEY_PASSPHRASE && export PRIVATE_KEY_PASSPHRASE   # パスフレーズを入力して Enter
-source scripts/tf-env                                              # Terraform が読む変数を export する
-scripts/teardown               # プレビュー
-scripts/teardown --execute --yes  # コンピュートをサスペンドし、terraform destroy、OPS DB・モニター(アカウントとウェアハウス)・TERRAFORM ユーザー・TF_ADMIN を削除
-```
-スクリプト内の `snow sql -c handson_admin` の手順は、その接続のユーザー、ロール、鍵をそのまま使います。破壊的な操作のため、`--execute` がなければプレビューのみで、`--execute` を付けても `--yes` なしでは実行を拒否します。完了後は、生成したローカルの `~/.snowflake/*.p8` 鍵も削除してください。
+## このステップ(FinOps)のコスト
+0.5 クレジット未満。
 
-## このステップ(FinOps と後片付け)のコスト
-0.5 クレジット未満。後片付けにより、継続的なコストはすべて止まります。
-
-## 確認(FinOps と後片付け)
+## 確認(FinOps)
 
 ```bash
 scripts/cost-report                                       # 合計クレジットと、計画 53 / 警告 70 / 停止 80 に対するステータス
 scripts/cost-guard --status
-# scripts/teardown --execute --yes の後(管理者用の鍵がまだあるうちに):
-snow sql -c handson_admin -q "SHOW WAREHOUSES"            # LOAD_WH、TRANSFORM_WH、BI_WH、MONITOR_WH が残っていない
-snow sql -c handson_admin -q "SHOW RESOURCE MONITORS"     # *_WH_MONITOR と HANDSON_ACCOUNT_MONITOR が残っていない
-snow sql -c handson_admin -q "SHOW USERS LIKE 'TERRAFORM'"   # 行が返らない
 ```
-後片付けの後は `handson_tf` 接続が使えなくなるため、これらの確認には `handson_admin` を使います。
+
+**次へ:** [ガイド 08](08-ci-and-apply.md) は任意です。学習を終えたら、またはここでやめる場合は、[後片付け](09-teardown.md)を実行してください。
 
 ---
 <!-- nav:bottom -->

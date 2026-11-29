@@ -1,7 +1,7 @@
 # Appendix · Your own S3 bucket for Iceberg (optional)
 
 <!-- nav:top -->
-[🏠 7-day map](../../README.md#7-day-map) · ← [08 CI & apply](08-ci-and-apply.md)
+[🏠 7-day map](../../README.md#7-day-map) · ← [08 CI & apply](08-ci-and-apply.md) · [09 Teardown](09-teardown.md) →
 <!-- /nav:top -->
 
 **Japanese version:** [../ja/guides/appendix-aws.md](../ja/guides/appendix-aws.md)
@@ -23,5 +23,5 @@ Snowflake side: about the same as guide 05. AWS side: S3 storage and requests, a
 
 ---
 <!-- nav:bottom -->
-[🏠 7-day map](../../README.md#7-day-map) · ← [08 CI & apply](08-ci-and-apply.md)
+[🏠 7-day map](../../README.md#7-day-map) · ← [08 CI & apply](08-ci-and-apply.md) · [09 Teardown](09-teardown.md) →
 <!-- /nav:bottom -->

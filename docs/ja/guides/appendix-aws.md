@@ -1,7 +1,7 @@
 # 付録 · Iceberg 用の自分の S3 バケット(任意)
 
 <!-- nav:top -->
-[🏠 7日間の流れ](../../../README.ja.md#7日間の流れ) · ← [08 CI と apply](08-ci-and-apply.md)
+[🏠 7日間の流れ](../../../README.ja.md#7日間の流れ) · ← [08 CI と apply](08-ci-and-apply.md) · [09 後片付け](09-teardown.md) →
 <!-- /nav:top -->
 
 **English:** [../../guides/appendix-aws.md](../../guides/appendix-aws.md)
@@ -23,5 +23,5 @@ Snowflake 側: ガイド 05 とほぼ同じ。AWS 側: S3 のストレージと�
 
 ---
 <!-- nav:bottom -->
-[🏠 7日間の流れ](../../../README.ja.md#7日間の流れ) · ← [08 CI と apply](08-ci-and-apply.md)
+[🏠 7日間の流れ](../../../README.ja.md#7日間の流れ) · ← [08 CI と apply](08-ci-and-apply.md) · [09 後片付け](09-teardown.md) →
 <!-- /nav:bottom -->
