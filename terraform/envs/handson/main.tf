@@ -27,6 +27,7 @@ module "governance" {
 
   allowed_ips              = var.allowed_ips
   enforce_account_policies = var.enforce_account_policies
+  depends_on               = [module.databases] # destroy removes column tags before the databases
 }
 
 module "monitoring" {

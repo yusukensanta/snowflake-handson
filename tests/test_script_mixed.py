@@ -70,3 +70,48 @@ def test_verify_step_dry_run_runs_nothing(sandbox):
     r = sandbox.run("verify-step", "03", "--dry-run")
     assert r.returncode == 0 and sandbox.calls() == []
     assert "HANBIT_RAW.CLAIMS.CLAIMS" in r.stdout
+
+
+DOMAINS = ("UNDERWRITING", "CLAIMS", "LENDING", "FINANCE", "MARKETING")
+MARKETING = "ALTER DYNAMIC TABLE HANBIT_CURATED.MARKETING.MARKETING"
+DETACH = [f"ALTER DYNAMIC TABLE HANBIT_CURATED.{d}.{d} DROP ALL ROW ACCESS POLICIES" for d in DOMAINS] + [
+    f"{MARKETING} UNSET AGGREGATION POLICY",
+    f"{MARKETING} MODIFY COLUMN CUSTOMER_ID UNSET PROJECTION POLICY",
+]
+
+
+def test_detach_removes_every_table_policy_and_attaches_nothing(sandbox):
+    r = sandbox.run("apply-policies", "--execute", "--detach")
+    calls = sandbox.calls()
+    assert r.returncode == 0, r.stderr
+    assert [c.split(" -q ", 1)[1] for c in calls] == DETACH
+
+
+def test_detach_continues_when_there_is_nothing_to_detach(sandbox):
+    # A learner who stopped early has no CURATED tables: teardown must still get to the destroy step.
+    sandbox.fake("snow", "exit 1")
+    r = sandbox.run("apply-policies", "--execute", "--detach")
+    assert r.returncode == 0 and len(sandbox.calls()) == len(DETACH)
+    assert "continuing" in r.stdout
+
+
+def test_detach_previews_without_execute(sandbox):
+    r = sandbox.run("apply-policies", "--detach")
+    assert r.returncode == 0 and sandbox.calls() == [] and DETACH[0] in r.stdout
+
+
+def test_teardown_detaches_policies_before_destroy(sandbox):
+    r = sandbox.run("teardown", "--execute", "--yes")
+    calls = sandbox.calls()
+    assert r.returncode == 0, r.stderr
+    destroy = next(i for i, c in enumerate(calls) if c.startswith("terraform") and "destroy" in c)
+    before = "\n".join(calls[:destroy])
+    assert all(statement in before for statement in DETACH)
+    assert "-c handson_admin -q ALTER USER IF EXISTS TERRAFORM UNSET AUTHENTICATION POLICY" in before
+
+
+def test_teardown_reaches_destroy_when_detaching_the_user_policy_fails(sandbox):
+    sandbox.fake("snow", 'case "$*" in *"UNSET"*|*"DROP ALL ROW"*) exit 1 ;; *"SHOW"*) echo "[]" ;; esac')
+    r = sandbox.run("teardown", "--execute", "--yes")
+    assert r.returncode == 0, r.stderr
+    assert any(c.startswith("terraform") and "destroy" in c for c in sandbox.calls())

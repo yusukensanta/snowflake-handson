@@ -1,18 +1,31 @@
 #!/usr/bin/env bash
 # Attach governance policies to tables (tables are created outside Terraform).
 # Idempotent: each attachment is skipped when POLICY_REFERENCES already shows it.
+# --detach removes the table policies (teardown needs this: an attached policy cannot be dropped).
 # Previews by default; acts only with --execute.
-# Usage: scripts/apply-policies [--execute|--dry-run] [--connection NAME] [--layer HANBIT_CURATED]
+# Usage: scripts/apply-policies [--execute|--dry-run] [--detach] [--connection NAME] [--layer HANBIT_CURATED]
 set -eu
 here="$(cd "$(dirname "$0")" && pwd)"
 # shellcheck source=lib/common.sh
 . "$here/lib/common.sh"
 parse_common_flags "$@"
-conn="handson_tf"; layer="HANBIT_CURATED"
+conn="handson_tf"; layer="HANBIT_CURATED"; detach=0
 set -- "${REST_ARGS[@]+"${REST_ARGS[@]}"}"
 while [ $# -gt 0 ]; do
-  case "$1" in --connection) conn="$2"; shift 2 ;; --layer) layer="$2"; shift 2 ;; *) log_err "unknown arg $1"; exit 64 ;; esac
+  case "$1" in --detach) detach=1; shift ;; --connection) conn="$2"; shift 2 ;; --layer) layer="$2"; shift 2 ;; *) log_err "unknown arg $1"; exit 64 ;; esac
 done
+domains="UNDERWRITING CLAIMS LENDING FINANCE MARKETING"
+m="$layer.MARKETING.MARKETING"
+
+if [ "$detach" = "1" ]; then
+  # Fails harmlessly when nothing is attached or the table was never built. Anything left attached stops terraform destroy.
+  drop() { run snow sql -c "$conn" -q "ALTER DYNAMIC TABLE $1" || log_info "not detached, continuing: $1"; }
+  for d in $domains; do drop "$layer.$d.$d DROP ALL ROW ACCESS POLICIES"; done
+  drop "$m UNSET AGGREGATION POLICY"
+  drop "$m MODIFY COLUMN CUSTOMER_ID UNSET PROJECTION POLICY"
+  exit 0
+fi
+
 run snow sql -c "$conn" -f "$here/../sql/policies_attach.sql"
 
 attached() { # table policy -> prints count
@@ -23,10 +36,9 @@ attached() { # table policy -> prints count
 attach() { # table policy sql
   if [ "$(attached "$1" "$2")" = "0" ]; then run snow sql -c "$conn" -q "$3"; else log_info "$2 already on $1"; fi
 }
-for d in UNDERWRITING CLAIMS LENDING FINANCE MARKETING; do
+for d in $domains; do
   t="$layer.$d.$d"
   attach "$t" RAP_REGION "ALTER TABLE $t ADD ROW ACCESS POLICY HANBIT_GOV.POLICIES.RAP_REGION ON (REGION)"
 done
-m="$layer.MARKETING.MARKETING"
 attach "$m" AGG_MIN_GROUP_5 "ALTER TABLE $m SET AGGREGATION POLICY HANBIT_GOV.POLICIES.AGG_MIN_GROUP_5"
 attach "$m" PROJ_ID_JOINABLE "ALTER TABLE $m MODIFY COLUMN CUSTOMER_ID SET PROJECTION POLICY HANBIT_GOV.POLICIES.PROJ_ID_JOINABLE"
