@@ -30,6 +30,7 @@ Iceberg v3 テーブルとマート → Streamlit による BI と AI。**列・
 計画は約 53 クレジット($4.50 換算で約 $240)、予備約 20、リソースモニターのハードストップは 80 クレジットです
 (対象はウェアハウスのみで、サーバーレス機能は含まれません。[ガイド 07](docs/ja/guides/07-monitoring-finops-teardown.md) を参照)。
 詳細は [ガイド 00](docs/ja/guides/00-orientation.md) を参照してください。
+用語がわからないときは [Snowflake 用語集(AWS / Google Cloud との対応)](docs/ja/glossary.md) を参照してください。
 
 ## セキュリティの最低ライン
 アカウント ID、パスワード、トークン、鍵、Terraform の state など機密情報は一切コミットしません。

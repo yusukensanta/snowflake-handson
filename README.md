@@ -30,6 +30,7 @@ proven by an automated access test matrix, plus monitoring, FinOps and a clean t
 Planned ~53 credits (about $240 at $4.50), reserve ~20, hard stop 80 credits via resource monitor
 (warehouses only; serverless features are not covered, see [guide 07](docs/guides/07-monitoring-finops-teardown.md)).
 Details in [guide 00](docs/guides/00-orientation.md).
+New to the terms? See the [Snowflake vocabulary with AWS and Google Cloud equivalents](docs/glossary.md).
 
 ## Security baseline
 Nothing confidential is ever committed: no account ids, passwords, tokens, keys or Terraform state.

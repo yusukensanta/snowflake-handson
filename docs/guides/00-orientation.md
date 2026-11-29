@@ -14,10 +14,12 @@
 | Account / region | Cloud project/account | One account holds all databases and compute |
 | Virtual warehouse | Ephemeral query cluster (EMR, Dataproc) | Billed per second while running; suspend aggressively |
 | Database / schema | Dataset / catalog | Grants are on these objects |
-| Role (RBAC) | IAM role | Users hold roles; privileges go to roles only |
+| Role (RBAC) | IAM role | Users hold roles; grant privileges to roles (direct user grants are the exception) |
 | Tag + masking policy | Lake Formation / BigQuery policy tags | Policies attach to tags, so they scale |
 | Row access policy | Row-level security | Driven by a mapping table: access is data, not code |
 | Storage integration | IAM role trust | Not needed in the core path (see appendix) |
+
+More terms, with documentation links: [Snowflake vocabulary](../glossary.md).
 
 ## Security baseline (this repo models what it teaches)
 - No account ids, passwords, tokens, keys or Terraform state are committed. Templates are `*.example`.
