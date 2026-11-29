@@ -6,7 +6,7 @@
 
 **English:** [../../guides/03b-fundamentals.md](../../guides/03b-fundamentals.md)
 
-ほかのガイドは Snowflake を使います。このガイドはエンジンの中身を確かめます。5 つの短いラボは、後続のガイドでは使わないサンドボックス用データベース `HANBIT_LAB` で実行します。リポジトリのルートで実行してください。それぞれ、ファイルを開き、結果を予想してから実行します。
+ほかのガイドは Snowflake を使います。このガイドはエンジンの中身を確かめます。6 つの短いラボは、後続のガイドでは使わないサンドボックス用データベース `HANBIT_LAB` で実行します。リポジトリのルートで実行してください。それぞれ、ファイルを開き、結果を予想してから実行します。
 
 このガイドが追加される前に `scripts/bootstrap` を実行した場合は、ラボ 5 に必要な権限を一度だけ付与してください:
 ```bash
@@ -70,7 +70,35 @@ snow sql -c handson_tf -f sql/labs/fundamentals-5-streams-and-tasks.sql
 | スケジュールと実行順 | 自分で管理 | `TARGET_LAG` を指定し、Snowflake が管理 |
 | 向いている用途 | 手続き的な処理、`MERGE` のルール、ほかのコードの呼び出し | 結合、集計、重複排除を最新に保つ |
 
-## 6. データ共有(概念のみ)
+## 6. 計算資源とストレージの分離
+テーブルは Snowflake が管理するストレージにあり、[ウェアハウス](https://docs.snowflake.com/en/user-guide/warehouses-overview)は計算資源だけです。ここでは 2 つのウェアハウス `TRANSFORM_WH` と `BI_WH` が 1 つのテーブルを扱います。
+```bash
+snow sql -c handson_tf -f sql/labs/fundamentals-6-compute-and-storage.sql
+```
+| ファイル内のステップ | 期待する結果 | 分かること |
+|---|---|---|
+| 2: サスペンド後 | `SHOW TABLES` に 1,000,000 行とバイト数が表示され、`COUNT(*)` が返り、`TRANSFORM_WH` はサスペンドのまま | データは稼働中の計算資源に依存しない。件数はメタデータから得られる |
+| 3: `BI_WH` で読み取り | 結果が返る。`BI_WH` は起動し、`TRANSFORM_WH` はサスペンドのまま | 2 つ目のウェアハウスにコピーもロードも不要 |
+| 4: `TRANSFORM_WH` で挿入し、`BI_WH` で読み取り | 追加した行が返る | データは 1 つなので、同期が不要 |
+| 5: `BI_WH` のサイズ変更 | 変わるのは `BI_WH` のサイズだけで、`bytes` は前後で同じ | ストレージに触れずに計算資源のサイズを決められる |
+| 6: クエリ履歴 | 両方のウェアハウス名が出る。`COUNT(*)` の行はサイズが空で、スキャンは 0 バイト | どの計算資源が何をしたか |
+
+任意: 分離性を確かめるには、次を 2 つの端末で実行します。2 つはデータを共有しても計算資源は共有しないため、2 番目のクエリは 1 番目を待ちません。
+```bash
+# 端末 1: TRANSFORM_WH で意図的に重い自己結合を実行(結合後は約 10 億行)
+snow sql -c handson_tf -q "USE ROLE TF_ADMIN; USE WAREHOUSE TRANSFORM_WH; SELECT COUNT(*), SUM(a.AMOUNT + b.AMOUNT) FROM HANBIT_LAB.DEMO.SHARED_ORDERS a JOIN HANBIT_LAB.DEMO.SHARED_ORDERS b ON a.CUSTOMER_NO = b.CUSTOMER_NO"
+```
+```bash
+# 端末 2: 端末 1 の実行中に
+snow sql -c handson_tf -q "USE ROLE TF_ADMIN; USE WAREHOUSE BI_WH; SELECT SUM(AMOUNT) FROM HANBIT_LAB.DEMO.SHARED_ORDERS"
+```
+
+稼働中のウェアハウスは読み取ったデータをキャッシュするため(ラボ 1)、計算資源が完全にステートレスというわけではありません。スクリプトは `BI_WH` のサイズを元に戻します。途中で止まった場合は次を実行してください:
+```bash
+snow sql -c handson_tf -q "ALTER WAREHOUSE BI_WH SET WAREHOUSE_SIZE = 'XSMALL'"
+```
+
+## 7. データ共有(概念のみ)
 [Secure Data Sharing](https://docs.snowflake.com/en/user-guide/data-sharing-intro) を使うと、別の Snowflake アカウントが、コピーやパイプラインなしであなたのテーブルを照会できます。オブジェクトを**共有(share)**に付与し、利用側は自分の計算資源の費用を払います。2 つ目のアカウントが必要なので、ラボはありません。クラウドとの対応: Redshift のデータ共有、BigQuery の Analytics Hub。
 
 ## 後始末
@@ -79,13 +107,13 @@ snow sql -c handson_tf -q "DROP DATABASE IF EXISTS HANBIT_LAB"
 ```
 
 ## このステップのコスト
-`TRANSFORM_WH` で約 1 クレジット(推定で、実測していません)。予備枠から使います。このウェアハウスのモニターは月 15 クレジットで、ガイド 05 に約 8 必要なため、ラボを繰り返す場合は `scripts/cost-guard --status` を確認してください。
+`TRANSFORM_WH` で約 1 クレジット、さらにラボ 6 で 0.5 未満(`TRANSFORM_WH` と `BI_WH` の合計)です(いずれも推定で、実測していません)。予備枠から使います。このウェアハウスのモニターは月 15 クレジットで、ガイド 05 に約 8 必要なため、ラボを繰り返す場合は `scripts/cost-guard --status` を確認してください。
 
 ## 確認
 
 ```bash
 snow sql -c handson_tf -q "SHOW DATABASES LIKE 'HANBIT_LAB'"        # 行が返らない
-snow sql -c handson_tf -q "SHOW WAREHOUSES LIKE 'TRANSFORM_WH'"     # サイズが X-Small
+snow sql -c handson_tf -q "SHOW WAREHOUSES LIKE '%_WH'"             # TRANSFORM_WH と BI_WH が X-Small
 ```
 
 ---

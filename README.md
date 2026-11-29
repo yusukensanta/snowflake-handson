@@ -15,7 +15,7 @@ proven by an automated access test matrix, plus monitoring, FinOps and a clean t
 | Day | Guide | Focus |
 |---|---|---|
 | 1 | [00 Orientation](docs/guides/00-orientation.md), [01 Setup](docs/guides/01-setup-and-guardrails.md), [02 RBAC & Terraform](docs/guides/02-rbac-and-terraform.md) | Orientation, guardrails first, RBAC, Terraform, import lab |
-| 2 | [03 Ingestion](docs/guides/03-ingestion.md), [03b Fundamentals](docs/guides/03b-fundamentals.md) | Ingestion; pruning, caches, warehouses, Time Travel, clones, JSON, streams and tasks |
+| 2 | [03 Ingestion](docs/guides/03-ingestion.md), [03b Fundamentals](docs/guides/03b-fundamentals.md) | Ingestion; pruning, caches, warehouses, Time Travel, clones, JSON, streams and tasks, compute/storage separation |
 | 3 | [05 Transform & Iceberg](docs/guides/05-transform-and-iceberg.md) (part 1) | Transform to CURATED (policies attach there, so this comes first) |
 | 4-5 | [04 Governance](docs/guides/04-governance.md) | Governance: tags, masking, row access, access matrix |
 | opt | [04b Sharing](docs/guides/04b-sharing.md) | Share with a reader account; switch accounts and users to prove the policies |

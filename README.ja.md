@@ -15,7 +15,7 @@ Iceberg v3 テーブルとマート → Streamlit による BI と AI。**列・
 | 日 | ガイド | 内容 |
 |---|---|---|
 | 1 | [00 概要](docs/ja/guides/00-orientation.md)、[01 セットアップ](docs/ja/guides/01-setup-and-guardrails.md)、[02 RBAC と Terraform](docs/ja/guides/02-rbac-and-terraform.md) | 概要、まずコスト防御、RBAC、Terraform、import ラボ |
-| 2 | [03 データ取り込み](docs/ja/guides/03-ingestion.md)、[03b 基礎](docs/ja/guides/03b-fundamentals.md) | データ取り込み。プルーニング、キャッシュ、ウェアハウス、Time Travel、クローン、JSON、ストリームとタスク |
+| 2 | [03 データ取り込み](docs/ja/guides/03-ingestion.md)、[03b 基礎](docs/ja/guides/03b-fundamentals.md) | データ取り込み。プルーニング、キャッシュ、ウェアハウス、Time Travel、クローン、JSON、ストリームとタスク、計算資源とストレージの分離 |
 | 3 | [05 変換と Iceberg](docs/ja/guides/05-transform-and-iceberg.md)(前半) | CURATED への変換(ポリシーは CURATED に付けるため先に行う) |
 | 4-5 | [04 ガバナンス](docs/ja/guides/04-governance.md) | ガバナンス: タグ、マスキング、行アクセス、アクセステスト |
 | 任意 | [04b データ共有](docs/ja/guides/04b-sharing.md) | リーダーアカウントへの共有。アカウントとユーザーを切り替えてポリシーを検証 |

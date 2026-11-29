@@ -12,9 +12,15 @@ def code(path: Path) -> str:
     return re.sub(r"--.*", "", path.read_text())
 
 
+def resized(sql: str) -> dict[str, str]:
+    """The last size each lab sets, per warehouse."""
+    return dict(re.findall(r"ALTER WAREHOUSE (\w+) SET WAREHOUSE_SIZE = '(\w+)'", sql))
+
+
 def test_there_is_one_lab_per_topic():
     assert [p.stem.split("-", 2)[2] for p in LABS] == [
-        "pruning-and-cache", "warehouse-size", "time-travel-and-clone", "semi-structured", "streams-and-tasks"]
+        "pruning-and-cache", "warehouse-size", "time-travel-and-clone", "semi-structured", "streams-and-tasks",
+        "compute-and-storage"]
 
 
 @pytest.mark.parametrize("lab", LABS, ids=lambda p: p.stem)
@@ -29,9 +35,10 @@ def test_lab_works_only_in_the_lab_database(lab):
 @pytest.mark.parametrize("lab", LABS, ids=lambda p: p.stem)
 def test_lab_leaves_nothing_spending(lab):
     sql = code(lab)
-    assert set(re.findall(r"(?:USE|ALTER) WAREHOUSE (\w+)", sql)) == {"TRANSFORM_WH"}
-    sizes = re.findall(r"WAREHOUSE_SIZE = '(\w+)'", sql)
-    assert not sizes or sizes[-1] == "XSMALL"
+    # Only the separation lab needs a second warehouse.
+    expected = {"TRANSFORM_WH", "BI_WH"} if lab.stem.endswith("compute-and-storage") else {"TRANSFORM_WH"}
+    assert set(re.findall(r"(?:USE|ALTER) WAREHOUSE (\w+)", sql)) == expected
+    assert set(resized(sql).values()) <= {"XSMALL"}
     assert not re.search(r"ALTER TASK \w+ RESUME|CREATE( OR REPLACE)? DYNAMIC TABLE", sql)
 
 
@@ -40,4 +47,6 @@ def test_guide_runs_every_lab_and_drops_the_lab_database(guides):
     text = (ROOT / guides / "03b-fundamentals.md").read_text()
     for lab in LABS:
         assert f"snow sql -c handson_tf -f sql/labs/{lab.name}" in text
+        for warehouse in resized(code(lab)):  # how to recover if the script stops half way
+            assert f"ALTER WAREHOUSE {warehouse} SET WAREHOUSE_SIZE = 'XSMALL'" in text
     assert 'snow sql -c handson_tf -q "DROP DATABASE IF EXISTS HANBIT_LAB"' in text
