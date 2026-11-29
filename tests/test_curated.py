@@ -2,6 +2,8 @@ import re
 import subprocess
 from pathlib import Path
 
+import pytest
+
 from hanbit_gen.curated import curated_dynamic_tables_sql, dmf_sql
 from hanbit_gen.schema import DOMAINS, SCHEMAS
 
@@ -14,6 +16,20 @@ def test_one_dynamic_table_per_domain_with_target_lag_and_warehouse():
         assert f"CREATE DYNAMIC TABLE IF NOT EXISTS HANBIT_CURATED.{d.upper()}.{d.upper()}" in sql
     assert sql.count("TARGET_LAG = '1 hour'") == len(DOMAINS)
     assert sql.count("WAREHOUSE = TRANSFORM_WH") == len(DOMAINS)
+
+
+@pytest.mark.parametrize("domain", DOMAINS)
+def test_each_table_unions_the_batch_and_streaming_sources(domain):
+    d = domain.upper()
+    body = curated_dynamic_tables_sql().split(f"HANBIT_CURATED.{d}.{d}\n")[1].split(";")[0]
+    cols = ",\n    ".join(c.name.upper() for c in SCHEMAS[domain])
+    # explicit columns, not SELECT *: UNION ALL matches by position
+    assert (
+        f"FROM (\n  SELECT\n    {cols}\n  FROM HANBIT_RAW.{d}.{d}\n  UNION ALL\n"
+        f"  SELECT\n    {cols}\n  FROM HANBIT_RAW.{d}.{d}_STREAM\n) AS R"
+    ) in body
+    # deduplication runs over the union, so a row delivered by both paths is kept once
+    assert body.index("UNION ALL") < body.index("QUALIFY")
 
 
 def test_dedupes_on_first_column_keeping_latest_batch():
