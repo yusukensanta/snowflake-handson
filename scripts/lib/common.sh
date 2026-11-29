@@ -41,4 +41,4 @@ run() {
 # warehouse, so scripts/bootstrap creates them and scripts/attach-monitors attaches them; Terraform (TF_ADMIN) does neither.
 # Keep the warehouse names in sync with local.warehouse_monitors in terraform/envs/handson/main.tf (tests/test_monitors_sync.py).
 # shellcheck disable=SC2034  # used by the scripts that source this file
-WAREHOUSE_MONITORS="LOAD_WH:10 TRANSFORM_WH:10 BI_WH:10 MONITOR_WH:5"
+WAREHOUSE_MONITORS="LOAD_WH:10 TRANSFORM_WH:15 BI_WH:10 MONITOR_WH:5"

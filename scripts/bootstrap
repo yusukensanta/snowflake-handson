@@ -27,6 +27,8 @@ sql "ALTER ACCOUNT SET RESOURCE_MONITOR = HANDSON_ACCOUNT_MONITOR"
 # Warehouses do not exist yet (Terraform creates them); scripts/attach-monitors attaches these afterwards.
 for wq in $WAREHOUSE_MONITORS; do
   sql "CREATE RESOURCE MONITOR IF NOT EXISTS ${wq%%:*}_MONITOR WITH CREDIT_QUOTA = ${wq##*:} FREQUENCY = MONTHLY START_TIMESTAMP = IMMEDIATELY TRIGGERS ON 75 PERCENT DO NOTIFY ON 90 PERCENT DO NOTIFY ON 100 PERCENT DO SUSPEND ON 110 PERCENT DO SUSPEND_IMMEDIATE"
+  # An existing monitor keeps its old quota unless it is set again; credits already used are not reset.
+  sql "ALTER RESOURCE MONITOR ${wq%%:*}_MONITOR SET CREDIT_QUOTA = ${wq##*:}"
 done
 sql "CREATE ROLE IF NOT EXISTS TF_ADMIN"
 for p in "CREATE ROLE" "CREATE DATABASE" "CREATE WAREHOUSE" "CREATE INTEGRATION" \

@@ -79,7 +79,7 @@ snow sql -c handson_tf -q "DROP DATABASE IF EXISTS HANBIT_LAB"
 ```
 
 ## このステップのコスト
-`TRANSFORM_WH` で約 1 クレジット(推定で、実測していません)。予備枠から使います。このウェアハウスのモニターは月 10 クレジットで、ガイド 05 に約 8 必要なため、ラボを繰り返す場合は `scripts/cost-guard --status` を確認してください。
+`TRANSFORM_WH` で約 1 クレジット(推定で、実測していません)。予備枠から使います。このウェアハウスのモニターは月 15 クレジットで、ガイド 05 に約 8 必要なため、ラボを繰り返す場合は `scripts/cost-guard --status` を確認してください。
 
 ## 確認
 
