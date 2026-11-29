@@ -14,7 +14,7 @@ scripts/gen-data --execute --emit-curated sql/curated.sql  # already committed; 
 scripts/apply-curated                              # preview
 scripts/apply-curated --execute                    # 6 Dynamic Tables in HANBIT_CURATED + data metric functions
 ```
-What the curated layer does: unions each domain's batch table and `_STREAM` table, deduplicates on the business key (so a row delivered by both paths appears once), keeps the column names (so tag-based masking applies unchanged), and adds `CUSTOMER_PSEUDO_ID = SHA2(secret salt || customer_id)` so fraud and marketing can join without raw identifiers.
+What the curated layer does: unions each domain's batch table and `_STREAM` table, keeps the latest version of each business key by `UPDATED_AT` (so a row delivered by both paths appears once, and an update replaces the old row), keeps the column names (so tag-based masking applies unchanged), and adds `CUSTOMER_PSEUDO_ID = SHA2(secret salt || customer_id)` so fraud and marketing can join without raw identifiers.
 
 **A hash is a pseudonym only if the input cannot be guessed.** Customer ids have 7 digits, so with a salt published in a repo anyone could hash all 10 million candidates and match them. `sql/pseudo_salt.sql` therefore generates a random salt inside Snowflake, in `HANBIT_GOV.SECRETS`, readable by `TF_ADMIN` only; `apply-curated` runs it first and never replaces an existing value. Know the limits: whoever holds `TF_ADMIN` can recompute pseudonyms, replacing the salt breaks joins with earlier data, and `CUSTOMER_ID` itself is still in CURATED, so the pseudonym protects data that leaves CURATED (section 2). To see the difference, compare in a worksheet: `SHA2('C0000001', 256)` is the same for everyone; the stored `CUSTOMER_PSEUDO_ID` is not.
 
@@ -35,7 +35,7 @@ done
 ```
 
 ## Cost of this step (transform)
-About 8 credits, mostly the first full refresh of 1.2 million rows on XS.
+About 8 credits, mostly the first full refresh of 1.2 million rows on XS. The second-batch exercise adds a few minutes of `LOAD_WH` and `TRANSFORM_WH`.
 
 ## Verify (transform)
 
@@ -45,6 +45,22 @@ snow sql -c handson_tf --warehouse TRANSFORM_WH -q "SELECT (SELECT COUNT(*) FROM
 scripts/verify-step 05 --execute
 ```
 Expect six Dynamic Tables and `curated_n` equal to `batch_n`. If you streamed `claims.csv.gz` in guide 03, `stream_n` equals `batch_n` too: RAW holds every claim twice and CURATED once. Predict the three numbers before you run the query. Right after creation the first refresh may still be running; wait a few minutes and re-run. In Snowsight: **Monitoring > Dynamic tables**.
+
+## Exercise: change the data and watch the refresh
+Until now nothing changed after the first load. Send a second batch: for every domain, updates to existing keys, exact duplicates, new keys, and 3 rows without a key.
+```bash
+scripts/gen-data --execute --changes                # data/changes; if you passed --rows or --seed in guide 03, pass the same here
+scripts/load-batch --execute --dir data/changes
+```
+With the default 200,000 rows each of the first three groups has 1,000 rows (rows / 200, at least 1). **Predict `batch_n` and `curated_n` for claims before you continue.** Then open `sql/labs/second-batch.sql`, read each query, and run it:
+```bash
+snow sql -c handson_tf -f sql/labs/second-batch.sql
+```
+Expect:
+- `batch_n` goes up by 3,003, to 203,003. After the refresh `curated_n` is 201,001: the 1,000 new keys, plus one row for the missing key. Updates replace rows, duplicates disappear, and all rows without a key fall into one partition.
+- The refresh history shows `INCREMENTAL` for your `MANUAL` refresh. If a scheduled refresh got there first, yours shows `NO_DATA` and the earlier row holds the change. If you see `FULL`, read `refresh_mode_reason`.
+- `NULL_KEYS` is 1 and `DUPLICATE_KEYS` is 0: deduplication works, and the data metric function catches what it does not handle. Where would you filter that row out, and what would you no longer notice?
+- The last query needs the grant `scripts/bootstrap` gives `TF_ADMIN`. If you ran bootstrap with an earlier version, run once: `snow sql -c handson_admin -q "GRANT APPLICATION ROLE SNOWFLAKE.DATA_QUALITY_MONITORING_VIEWER TO ROLE TF_ADMIN"`.
 
 ## 2. Iceberg v3 on Snowflake-managed storage
 Apache Iceberg is an open table format: data is Parquet files plus metadata that any engine can read. With **Snowflake as the catalog and Snowflake-managed storage** you get an open-format table without owning an S3 bucket or IAM role (the AWS-bucket variant is in the appendix and is never applied by the repo owner). Cloud analogue: a Glue/Hive-style Iceberg table, minus the storage plumbing.
@@ -75,7 +91,7 @@ About 1 credit (one CTAS on XS plus storage).
 snow sql -c handson_tf --warehouse TRANSFORM_WH -q "SELECT COUNT(*) AS n FROM HANBIT_MARTS.LAKE.CLAIMS_FACT"
 snow sql -c handson_tf -q "SHOW PARAMETERS LIKE 'ICEBERG_VERSION' IN TABLE HANBIT_MARTS.LAKE.CLAIMS_FACT"
 ```
-Expect `n` equal to the curated claims count and the parameter value `3`. If `sql/iceberg.sql` failed, use the Fallback above and continue.
+Expect `n` equal to the curated claims count at the time you created the table (`CLAIMS_FACT` is a copy and does not refresh) and the parameter value `3`. If `sql/iceberg.sql` failed, use the Fallback above and continue.
 
 ---
 <!-- nav:bottom -->

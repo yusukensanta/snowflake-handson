@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Generate synthetic data (seeded, deterministic). Previews by default; acts only with --execute.
-# Usage: scripts/gen-data [--execute|--dry-run] [--rows N] [--out DIR] [--domain D] [--emit-tag-map PATH]
+# Usage: scripts/gen-data [--execute|--dry-run] [--rows N] [--out DIR] [--domain D] [--changes|--bad] [--emit-tag-map PATH]
 set -eu
 here="$(cd "$(dirname "$0")" && pwd)"
 # shellcheck source=lib/common.sh
@@ -12,7 +12,7 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --rows|--out|--seed|--domain|--fmt|--emit-tag-map|--emit-ddl|--emit-curated|--emit-dmf)
       [ $# -ge 2 ] || { log_err "$1 needs a value"; exit 64; }; shift 2 ;;
-    --rows=*|--out=*|--seed=*|--domain=*|--fmt=*|--emit-tag-map=*|--emit-ddl=*|--emit-curated=*|--emit-dmf=*|-h|--help) shift ;;
+    --rows=*|--out=*|--seed=*|--domain=*|--fmt=*|--emit-tag-map=*|--emit-ddl=*|--emit-curated=*|--emit-dmf=*|--changes|--bad|-h|--help) shift ;;
     *) log_err "unknown arg $1"; exit 64 ;;
   esac
 done

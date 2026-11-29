@@ -67,3 +67,22 @@ def test_setup_github_preview_with_every_option_only_reads(sandbox):
 
 def test_install_tools_rejects_typo(sandbox):
     assert sandbox.run("install-tools", "--exceute").returncode == 64 and sandbox.calls() == []
+
+
+def test_load_batch_loads_a_second_batch_into_the_domain_table_from_a_relative_directory(sandbox):
+    changes = sandbox.repo / "data/changes"
+    changes.mkdir()
+    (changes / "claims.batch2.csv.gz").write_bytes(b"x")
+    r = sandbox.run("load-batch", "--dir", str(changes) + "/", "--domain", "claims", "--execute")
+    assert r.returncode == 0, r.stderr
+    calls = "\n".join(sandbox.calls())
+    assert f"PUT file://{changes}/claims.batch2.csv.gz @HANBIT_RAW.CLAIMS.LANDING" in calls
+    assert "COPY INTO HANBIT_RAW.CLAIMS.CLAIMS FROM @HANBIT_RAW.CLAIMS.LANDING FILES = ('claims.batch2.csv.gz')" in calls
+
+
+def test_bootstrap_lets_the_pipeline_owner_read_data_quality_results(sandbox):
+    prepare(sandbox, "bootstrap")
+    r = sandbox.run("bootstrap", "--execute", env={"PRIVATE_KEY_PASSPHRASE": "x"})
+    assert r.returncode == 0, r.stderr
+    grant = "GRANT APPLICATION ROLE SNOWFLAKE.DATA_QUALITY_MONITORING_VIEWER TO ROLE TF_ADMIN"
+    assert any(grant in c for c in sandbox.calls())

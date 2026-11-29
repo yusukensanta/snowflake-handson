@@ -24,7 +24,7 @@ def curated_dynamic_tables_sql() -> str:
             f"CREATE DYNAMIC TABLE IF NOT EXISTS HANBIT_CURATED.{d.upper()}.{d.upper()}\n"
             f"  TARGET_LAG = '1 hour'\n  WAREHOUSE = TRANSFORM_WH\n  AS\n"
             f"SELECT\n  {select}\nFROM {source}\n"
-            f"QUALIFY ROW_NUMBER() OVER (PARTITION BY {key} ORDER BY {key}) = 1;\n"
+            f"QUALIFY ROW_NUMBER() OVER (PARTITION BY {key} ORDER BY UPDATED_AT DESC NULLS LAST) = 1;\n"
         )
     return "\n".join(out)
 
