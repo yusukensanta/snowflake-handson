@@ -10,7 +10,11 @@ def curated_dynamic_tables_sql() -> str:
         cols = [c.name.upper() for c in SCHEMAS[d]]
         key = cols[0]
         select = ",\n  ".join(cols)
-        source = f"HANBIT_RAW.{d.upper()}.{d.upper()}"
+        # Batch (COPY) and Snowpipe Streaming rows meet here; the QUALIFY below keeps one row per business key.
+        branch = ",\n    ".join(cols)
+        raw = f"HANBIT_RAW.{d.upper()}.{d.upper()}"
+        source = (f"(\n  SELECT\n    {branch}\n  FROM {raw}\n  UNION ALL\n"
+                  f"  SELECT\n    {branch}\n  FROM {raw}_STREAM\n) AS R")
         if "CUSTOMER_ID" in cols:
             # The salt is a secret row (sql/pseudo_salt.sql), never a literal here. A CROSS JOIN rather than a scalar
             # subquery keeps incremental refresh possible; an empty salt table yields no rows, so it fails visibly.

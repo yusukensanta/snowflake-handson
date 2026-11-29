@@ -36,7 +36,7 @@ scripts/load-batch --execute     # again: loads 0 new rows (COPY remembers loade
 ```bash
 scripts/stream-load --execute --domain claims --file data/out/claims.csv.gz
 ```
-Rows land in `HANBIT_RAW.CLAIMS.CLAIMS_STREAM` through the high-performance SDK (key-pair auth, offset tokens per batch). Needs `PRIVATE_KEY_PASSPHRASE` exported. `sdk_properties` in `src/sfops/streaming.py` maps the `handson_tf` profile to the SDK's keys (`url`, `user`, `private_key_file`, `private_key_passphrase`, `role`). **Not yet confirmed to complete on a live account**; if it fails, paste the error.
+Rows land in `HANBIT_RAW.CLAIMS.CLAIMS_STREAM` through the high-performance SDK (key-pair auth, offset tokens per batch). Needs `PRIVATE_KEY_PASSPHRASE` exported. This streams the same file the batch step loaded, on purpose: guide 05 unions both tables and keeps one row per claim. `sdk_properties` in `src/sfops/streaming.py` maps the `handson_tf` profile to the SDK's keys (`url`, `user`, `private_key_file`, `private_key_passphrase`, `role`). **Not yet confirmed to complete on a live account**; if it fails, paste the error.
 
 ## Cost of this step
 About 8 credits (XS `LOAD_WH`, auto-suspend 60 s). Streaming is billed per ingested volume, not warehouse time.

@@ -14,7 +14,7 @@ scripts/gen-data --execute --emit-curated sql/curated.sql  # コミット済み�
 scripts/apply-curated                              # プレビュー
 scripts/apply-curated --execute                    # HANBIT_CURATED に Dynamic Table 6 つとデータメトリックファンクション
 ```
-CURATED 層で行うこと: ビジネスキーで重複排除し、列名を維持して(タグベースのマスキングがそのまま効くように)、`CUSTOMER_PSEUDO_ID = SHA2(秘密のソルト || customer_id)` を追加します。これにより、不正対策やマーケティングは生の識別子なしで結合できます。
+CURATED 層で行うこと: ドメインごとのバッチ用テーブルと `_STREAM` テーブルを結合(UNION ALL)し、ビジネスキーで重複排除して(両方の経路で届いた行は 1 回だけ現れます)、列名を維持して(タグベースのマスキングがそのまま効くように)、`CUSTOMER_PSEUDO_ID = SHA2(秘密のソルト || customer_id)` を追加します。これにより、不正対策やマーケティングは生の識別子なしで結合できます。
 
 **ハッシュが仮名になるのは、入力を推測できない場合だけです。** 顧客 ID は 7 桁なので、ソルトがリポジトリで公開されていると、誰でも 1,000 万通りの候補をすべてハッシュ化して突き合わせられます。そのため `sql/pseudo_salt.sql` は、ランダムなソルトを Snowflake 内で生成して `HANBIT_GOV.SECRETS` に保存し、読めるのは `TF_ADMIN` だけにします。`apply-curated` はこれを最初に実行し、既存の値は置き換えません。限界も理解してください。`TF_ADMIN` を持つ人は仮名を再計算でき、ソルトを置き換えると以前のデータとの結合が壊れます。また `CUSTOMER_ID` 自体は CURATED に残るため、仮名が保護するのは CURATED の外に出るデータ(第 2 節)です。違いを確かめるには、ワークシートで比べてください。`SHA2('C0000001', 256)` は誰が実行しても同じ値ですが、保存された `CUSTOMER_PSEUDO_ID` は異なります。
 
@@ -41,10 +41,10 @@ done
 
 ```bash
 snow sql -c handson_tf -q "SHOW DYNAMIC TABLES IN DATABASE HANBIT_CURATED"   # 6 行、scheduling_state は ACTIVE
-snow sql -c handson_tf --warehouse TRANSFORM_WH -q "SELECT (SELECT COUNT(*) FROM HANBIT_RAW.CLAIMS.CLAIMS) AS raw_n, (SELECT COUNT(*) FROM HANBIT_CURATED.CLAIMS.CLAIMS) AS curated_n"
+snow sql -c handson_tf --warehouse TRANSFORM_WH -q "SELECT (SELECT COUNT(*) FROM HANBIT_RAW.CLAIMS.CLAIMS) AS batch_n, (SELECT COUNT(*) FROM HANBIT_RAW.CLAIMS.CLAIMS_STREAM) AS stream_n, (SELECT COUNT(*) FROM HANBIT_CURATED.CLAIMS.CLAIMS) AS curated_n"
 scripts/verify-step 05 --execute
 ```
-Dynamic Table が 6 つあり、`raw_n` と `curated_n` が一致すること。作成直後は最初のリフレッシュが実行中のことがあるので、数分待ってから再実行してください。Snowsight では **Monitoring > Dynamic tables** で見られます。
+Dynamic Table が 6 つあり、`curated_n` と `batch_n` が一致すること。ガイド 03 で `claims.csv.gz` をストリーミングした場合は `stream_n` も `batch_n` と同じになります。RAW にはすべての請求が 2 回、CURATED には 1 回入ります。クエリを実行する前に 3 つの値を予想してみてください。作成直後は最初のリフレッシュが実行中のことがあるので、数分待ってから再実行してください。Snowsight では **Monitoring > Dynamic tables** で見られます。
 
 ## 2. Snowflake 管理ストレージ上の Iceberg v3
 Apache Iceberg はオープンなテーブルフォーマットです。データは Parquet ファイルとメタデータで構成され、どのエンジンからも読めます。**Snowflake をカタログ、Snowflake 管理ストレージを保存先**にすると、S3 バケットや IAM ロールを自分で用意せずにオープン形式のテーブルを使えます(AWS バケット版は付録にあり、リポジトリのオーナーは適用しません)。クラウドでの類似: Glue/Hive 方式の Iceberg テーブルから、ストレージ周りの配線を除いたもの。

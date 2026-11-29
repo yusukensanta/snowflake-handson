@@ -14,7 +14,7 @@ scripts/gen-data --execute --emit-curated sql/curated.sql  # already committed; 
 scripts/apply-curated                              # preview
 scripts/apply-curated --execute                    # 6 Dynamic Tables in HANBIT_CURATED + data metric functions
 ```
-What the curated layer does: deduplicates on the business key, keeps the column names (so tag-based masking applies unchanged), and adds `CUSTOMER_PSEUDO_ID = SHA2(secret salt || customer_id)` so fraud and marketing can join without raw identifiers.
+What the curated layer does: unions each domain's batch table and `_STREAM` table, deduplicates on the business key (so a row delivered by both paths appears once), keeps the column names (so tag-based masking applies unchanged), and adds `CUSTOMER_PSEUDO_ID = SHA2(secret salt || customer_id)` so fraud and marketing can join without raw identifiers.
 
 **A hash is a pseudonym only if the input cannot be guessed.** Customer ids have 7 digits, so with a salt published in a repo anyone could hash all 10 million candidates and match them. `sql/pseudo_salt.sql` therefore generates a random salt inside Snowflake, in `HANBIT_GOV.SECRETS`, readable by `TF_ADMIN` only; `apply-curated` runs it first and never replaces an existing value. Know the limits: whoever holds `TF_ADMIN` can recompute pseudonyms, replacing the salt breaks joins with earlier data, and `CUSTOMER_ID` itself is still in CURATED, so the pseudonym protects data that leaves CURATED (section 2). To see the difference, compare in a worksheet: `SHA2('C0000001', 256)` is the same for everyone; the stored `CUSTOMER_PSEUDO_ID` is not.
 
@@ -41,10 +41,10 @@ About 8 credits, mostly the first full refresh of 1.2 million rows on XS.
 
 ```bash
 snow sql -c handson_tf -q "SHOW DYNAMIC TABLES IN DATABASE HANBIT_CURATED"   # 6 rows, scheduling_state ACTIVE
-snow sql -c handson_tf --warehouse TRANSFORM_WH -q "SELECT (SELECT COUNT(*) FROM HANBIT_RAW.CLAIMS.CLAIMS) AS raw_n, (SELECT COUNT(*) FROM HANBIT_CURATED.CLAIMS.CLAIMS) AS curated_n"
+snow sql -c handson_tf --warehouse TRANSFORM_WH -q "SELECT (SELECT COUNT(*) FROM HANBIT_RAW.CLAIMS.CLAIMS) AS batch_n, (SELECT COUNT(*) FROM HANBIT_RAW.CLAIMS.CLAIMS_STREAM) AS stream_n, (SELECT COUNT(*) FROM HANBIT_CURATED.CLAIMS.CLAIMS) AS curated_n"
 scripts/verify-step 05 --execute
 ```
-Expect six Dynamic Tables and `raw_n` equal to `curated_n`. Right after creation the first refresh may still be running; wait a few minutes and re-run. In Snowsight: **Monitoring > Dynamic tables**.
+Expect six Dynamic Tables and `curated_n` equal to `batch_n`. If you streamed `claims.csv.gz` in guide 03, `stream_n` equals `batch_n` too: RAW holds every claim twice and CURATED once. Predict the three numbers before you run the query. Right after creation the first refresh may still be running; wait a few minutes and re-run. In Snowsight: **Monitoring > Dynamic tables**.
 
 ## 2. Iceberg v3 on Snowflake-managed storage
 Apache Iceberg is an open table format: data is Parquet files plus metadata that any engine can read. With **Snowflake as the catalog and Snowflake-managed storage** you get an open-format table without owning an S3 bucket or IAM role (the AWS-bucket variant is in the appendix and is never applied by the repo owner). Cloud analogue: a Glue/Hive-style Iceberg table, minus the storage plumbing.
