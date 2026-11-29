@@ -21,6 +21,8 @@ def test_teardown_execute_suspends_then_destroys(sandbox):
     suspend = next(i for i, c in enumerate(calls) if "ALTER WAREHOUSE" in c and "SUSPEND" in c)
     destroy = next(i for i, c in enumerate(calls) if c.startswith("terraform") and "destroy" in c)
     assert suspend < destroy and any("DROP ROLE IF EXISTS TF_ADMIN" in c for c in calls)
+    lab = next(i for i, c in enumerate(calls) if "-c handson_tf" in c and "DROP DATABASE IF EXISTS HANBIT_LAB" in c)
+    assert lab < destroy  # dropped by its owner, while that role still exists
 
 
 def test_preflight_default_reads_but_does_not_probe(sandbox):

@@ -10,13 +10,13 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-ORDER = ["00-orientation", "01-setup-and-guardrails", "02-rbac-and-terraform", "03-ingestion",
+ORDER = ["00-orientation", "01-setup-and-guardrails", "02-rbac-and-terraform", "03-ingestion", "03b-fundamentals",
          "05-transform-and-iceberg", "04-governance", "06-bi-and-ai", "07-monitoring-finops-teardown",
          "08-ci-and-apply", "appendix-aws", "09-teardown"]
 LABEL = {
-    "en": ["00 Orientation", "01 Setup", "02 RBAC & Terraform", "03 Ingestion", "05 Transform & Iceberg",
+    "en": ["00 Orientation", "01 Setup", "02 RBAC & Terraform", "03 Ingestion", "03b Fundamentals", "05 Transform & Iceberg",
            "04 Governance", "06 BI & AI", "07 Monitoring & FinOps", "08 CI & apply", "Appendix AWS", "09 Teardown"],
-    "ja": ["00 概要", "01 セットアップ", "02 RBAC と Terraform", "03 データ取り込み", "05 変換と Iceberg",
+    "ja": ["00 概要", "01 セットアップ", "02 RBAC と Terraform", "03 データ取り込み", "03b 基礎", "05 変換と Iceberg",
            "04 ガバナンス", "06 BI と AI", "07 監視と FinOps", "08 CI と apply", "付録 AWS", "09 後片付け"],
 }
 MAP = {"en": ("../../README.md#7-day-map", "7-day map"), "ja": ("../../../README.ja.md#7日間の流れ", "7日間の流れ")}

@@ -1,7 +1,7 @@
 # 05 · Transform and Iceberg
 
 <!-- nav:top -->
-[🏠 7-day map](../../README.md#7-day-map) · ← [03 Ingestion](03-ingestion.md) · [04 Governance](04-governance.md) →
+[🏠 7-day map](../../README.md#7-day-map) · ← [03b Fundamentals](03b-fundamentals.md) · [04 Governance](04-governance.md) →
 <!-- /nav:top -->
 
 **Japanese version:** [../ja/guides/05-transform-and-iceberg.md](../ja/guides/05-transform-and-iceberg.md)
@@ -95,5 +95,5 @@ Expect `n` equal to the curated claims count at the time you created the table (
 
 ---
 <!-- nav:bottom -->
-[🏠 7-day map](../../README.md#7-day-map) · ← [03 Ingestion](03-ingestion.md) · [04 Governance](04-governance.md) →
+[🏠 7-day map](../../README.md#7-day-map) · ← [03b Fundamentals](03b-fundamentals.md) · [04 Governance](04-governance.md) →
 <!-- /nav:bottom -->

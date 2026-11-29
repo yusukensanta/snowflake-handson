@@ -22,7 +22,7 @@
 read -rs PRIVATE_KEY_PASSPHRASE && export PRIVATE_KEY_PASSPHRASE   # パスフレーズを入力して Enter
 source scripts/tf-env                                              # Terraform が読む変数を export する
 scripts/teardown               # プレビュー
-scripts/teardown --execute --yes  # コンピュートをサスペンドし、terraform destroy、OPS DB・モニター(アカウントとウェアハウス)・TERRAFORM ユーザー・TF_ADMIN を削除
+scripts/teardown --execute --yes  # コンピュートをサスペンドし、HANBIT_LAB を削除、terraform destroy、OPS DB・モニター(アカウントとウェアハウス)・TERRAFORM ユーザー・TF_ADMIN を削除
 ```
 スクリプト内の `snow sql -c handson_admin` の手順は、その接続のユーザー、ロール、鍵をそのまま使います。破壊的な操作のため、`--execute` がなければプレビューのみで、`--execute` を付けても `--yes` なしでは実行を拒否します。エラーで止まった場合、それ以降の手順は実行されていません。原因を直して再実行してください。
 

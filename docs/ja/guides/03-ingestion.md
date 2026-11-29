@@ -1,7 +1,7 @@
 # 03 · データ取り込み
 
 <!-- nav:top -->
-[🏠 7日間の流れ](../../../README.ja.md#7日間の流れ) · ← [02 RBAC と Terraform](02-rbac-and-terraform.md) · [05 変換と Iceberg](05-transform-and-iceberg.md) →
+[🏠 7日間の流れ](../../../README.ja.md#7日間の流れ) · ← [02 RBAC と Terraform](02-rbac-and-terraform.md) · [03b 基礎](03b-fundamentals.md) →
 <!-- /nav:top -->
 
 **English:** [../../guides/03-ingestion.md](../../guides/03-ingestion.md)
@@ -80,5 +80,5 @@ scripts/verify-step 03 --execute
 
 ---
 <!-- nav:bottom -->
-[🏠 7日間の流れ](../../../README.ja.md#7日間の流れ) · ← [02 RBAC と Terraform](02-rbac-and-terraform.md) · [05 変換と Iceberg](05-transform-and-iceberg.md) →
+[🏠 7日間の流れ](../../../README.ja.md#7日間の流れ) · ← [02 RBAC と Terraform](02-rbac-and-terraform.md) · [03b 基礎](03b-fundamentals.md) →
 <!-- /nav:bottom -->

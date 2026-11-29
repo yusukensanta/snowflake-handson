@@ -22,7 +22,7 @@ Coming back later? Suspend rather than destroy: `scripts/cost-guard --suspend-al
 read -rs PRIVATE_KEY_PASSPHRASE && export PRIVATE_KEY_PASSPHRASE   # type the passphrase, then Enter
 source scripts/tf-env                                              # exports the variables Terraform reads
 scripts/teardown               # preview
-scripts/teardown --execute --yes  # suspend compute, terraform destroy, drop OPS db, monitors, TERRAFORM user, TF_ADMIN
+scripts/teardown --execute --yes  # suspend compute, drop HANBIT_LAB, terraform destroy, drop OPS db, monitors, TERRAFORM user, TF_ADMIN
 ```
 The `snow sql -c handson_admin` steps inside the script keep the user, role and key of that connection. It is destructive: without `--execute` it only previews, and with `--execute` it refuses to run without `--yes`. If it stops with an error, nothing after that step ran: fix the cause and run it again.
 
