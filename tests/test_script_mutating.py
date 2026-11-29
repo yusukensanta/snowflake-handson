@@ -114,3 +114,13 @@ def test_bootstrap_stops_when_it_cannot_tell_who_you_are(sandbox):
     sandbox.fake("snow", 'case "${@: -1}" in "SELECT CURRENT_USER() AS U") echo "boom"; exit 1 ;; esac')
     r = sandbox.run("bootstrap", "--execute", env={"PRIVATE_KEY_PASSPHRASE": "x"})
     assert r.returncode != 0 and not any("TO USER \"" in c for c in sandbox.calls())
+
+
+def test_bootstrap_applies_a_changed_quota_to_an_existing_monitor(sandbox):
+    # CREATE ... IF NOT EXISTS leaves an old quota in place.
+    prepare(sandbox, "bootstrap")
+    r = sandbox.run("bootstrap", "--execute", env={"PRIVATE_KEY_PASSPHRASE": "x"})
+    assert r.returncode == 0, r.stderr
+    calls = sandbox.calls()
+    assert any("ALTER RESOURCE MONITOR TRANSFORM_WH_MONITOR SET CREDIT_QUOTA = 15" in c for c in calls)
+    assert not any("ALTER RESOURCE MONITOR HANDSON_ACCOUNT_MONITOR" in c for c in calls)  # --quota stays explicit

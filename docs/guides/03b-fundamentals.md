@@ -79,7 +79,7 @@ snow sql -c handson_tf -q "DROP DATABASE IF EXISTS HANBIT_LAB"
 ```
 
 ## Cost of this step
-About 1 credit on `TRANSFORM_WH` (an estimate, not measured), taken from the reserve. Its monitor allows 10 credits a month and guide 05 needs about 8, so check `scripts/cost-guard --status` if you repeat the labs.
+About 1 credit on `TRANSFORM_WH` (an estimate, not measured), taken from the reserve. Its monitor allows 15 credits a month and guide 05 needs about 8, so check `scripts/cost-guard --status` if you repeat the labs.
 
 ## Verify
 
