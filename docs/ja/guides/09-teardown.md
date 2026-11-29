@@ -22,9 +22,11 @@
 read -rs PRIVATE_KEY_PASSPHRASE && export PRIVATE_KEY_PASSPHRASE   # パスフレーズを入力して Enter
 source scripts/tf-env                                              # Terraform が読む変数を export する
 scripts/teardown               # プレビュー
-scripts/teardown --execute --yes  # コンピュートをサスペンドし、HANBIT_LAB を削除、terraform destroy、OPS DB・モニター(アカウントとウェアハウス)・TERRAFORM ユーザー・TF_ADMIN を削除
+scripts/teardown --execute --yes  # コンピュートをサスペンドし、ポリシーを解除、HANBIT_LAB を削除、terraform destroy、OPS DB・モニター(アカウントとウェアハウス)・TERRAFORM ユーザー・TF_ADMIN を削除
 ```
 スクリプト内の `snow sql -c handson_admin` の手順は、その接続のユーザー、ロール、鍵をそのまま使います。破壊的な操作のため、`--execute` がなければプレビューのみで、`--execute` を付けても `--yes` なしでは実行を拒否します。エラーで止まった場合、それ以降の手順は実行されていません。原因を直して再実行してください。
+
+**先にポリシーを解除する理由:** `scripts/apply-policies` は、行アクセスポリシー、集計ポリシー、プロジェクションポリシーをテーブルに、サービス用の認証ポリシーを `TERRAFORM` ユーザーに、Terraform の外で設定します。Snowflake は[設定中のポリシーの削除を拒否する](https://docs.snowflake.com/en/sql-reference/sql/drop-row-access-policy)ため、スクリプトは `terraform destroy` の前にそれらを解除します。一度も設定していないものに `not detached, continuing` の行が出るのは正常です。
 
 ## スクリプトが削除しないもの
 - ローカルの鍵: 生成した `~/.snowflake/*.p8` を削除し、下の確認の後で[ガイド 01](01-setup-and-guardrails.md) の説明に従って管理者の鍵も削除してください。

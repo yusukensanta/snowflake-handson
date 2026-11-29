@@ -22,9 +22,11 @@ Coming back later? Suspend rather than destroy: `scripts/cost-guard --suspend-al
 read -rs PRIVATE_KEY_PASSPHRASE && export PRIVATE_KEY_PASSPHRASE   # type the passphrase, then Enter
 source scripts/tf-env                                              # exports the variables Terraform reads
 scripts/teardown               # preview
-scripts/teardown --execute --yes  # suspend compute, drop HANBIT_LAB, terraform destroy, drop OPS db, monitors, TERRAFORM user, TF_ADMIN
+scripts/teardown --execute --yes  # suspend compute, detach policies, drop HANBIT_LAB, terraform destroy, drop OPS db, monitors, TERRAFORM user, TF_ADMIN
 ```
 The `snow sql -c handson_admin` steps inside the script keep the user, role and key of that connection. It is destructive: without `--execute` it only previews, and with `--execute` it refuses to run without `--yes`. If it stops with an error, nothing after that step ran: fix the cause and run it again.
+
+**Why detach first?** `scripts/apply-policies` attaches the row access, aggregation and projection policies to tables, and a service authentication policy to the `TERRAFORM` user, outside Terraform. Snowflake [refuses to drop an attached policy](https://docs.snowflake.com/en/sql-reference/sql/drop-row-access-policy), so the script removes them before `terraform destroy`. A `not detached, continuing` line is normal for anything you never attached.
 
 ## What the script leaves behind
 - Local keys: delete the `~/.snowflake/*.p8` files you generated, and remove the admin key as [guide 01](01-setup-and-guardrails.md) describes, after the checks below.

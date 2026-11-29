@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Destroy everything the lab created. DESTRUCTIVE: previews by default; acts only with --execute --yes.
-# Order: suspend compute -> drop the lab database -> terraform destroy -> drop objects Terraform does not own.
+# Order: suspend compute -> detach policies -> drop the lab database -> terraform destroy -> drop the rest.
 # Usage: scripts/teardown [--execute --yes | --dry-run] [--connection NAME]
 set -eu
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -19,6 +19,9 @@ fi
 run "$here/cost-guard" --execute --suspend-all --connection "$conn"
 admin="handson_admin"   # owns the account monitor, user and role; TF_ADMIN cannot drop itself
 run snow sql -c "$conn" -q "DROP DATABASE IF EXISTS HANBIT_LAB"   # guide 03b sandbox, owned by TF_ADMIN
+# Policies attached outside Terraform would block terraform destroy.
+run "$here/apply-policies" --execute --detach --connection "$conn"
+run snow sql -c "$admin" -q "ALTER USER IF EXISTS TERRAFORM UNSET AUTHENTICATION POLICY" || log_info "no user policy to unset, continuing"
 run terraform -chdir="$here/../terraform/envs/handson" destroy -auto-approve
 for stmt in "DROP DATABASE IF EXISTS HANBIT_OPS" "DROP RESOURCE MONITOR IF EXISTS HANDSON_ACCOUNT_MONITOR" \
             "DROP USER IF EXISTS TERRAFORM" "DROP ROLE IF EXISTS TF_ADMIN"; do
