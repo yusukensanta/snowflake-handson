@@ -21,5 +21,5 @@ Public tutorial repo: governed Snowflake pipeline for a fictional insurance + le
 - Python ships with tests (>=80% coverage); data is synthetic, seeded, with invalid-check-digit IDs.
 
 ## Layout
-`docs/guides` (EN) · `docs/ja/guides` (JA) · `terraform/modules,envs` · `sql/` (non-Terraform DDL, access matrix) ·
+`docs/guides` (EN) · `docs/ja/guides` (JA) · `docs/glossary.md` + `docs/ja/glossary.md` (same rows and links) · `terraform/modules,envs` · `sql/` (non-Terraform DDL, access matrix) ·
 `src/hanbit_gen` (generator) · `src/sfops` (connection, cost, matrix, sharing, streaming) · `scripts/` · `apps/streamlit` · `.claude/{commands,skills}`
