@@ -10,6 +10,7 @@ TOOLS = ("snow", "gh", "uv", "mise", "terraform", "openssl", "shellcheck", "gitl
 
 DEFAULT_BODIES = {
     "snow": r"""case "${@: -1}" in
+  "SELECT CURRENT_USER() AS U") echo '[{"U":"learner@example.test"}]' ;;
   "SHOW WAREHOUSES") echo '[{"name":"TRANSFORM_WH","state":"STARTED"}]' ;;
   "SHOW DYNAMIC TABLES"*)
     echo '[{"database_name":"HANBIT_CURATED","schema_name":"CLAIMS","name":"CLAIMS","scheduling_state":"ACTIVE"}]' ;;

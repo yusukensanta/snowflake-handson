@@ -40,6 +40,8 @@ scripts/verify-step 02 --execute
 ```
 Expect `[info] step 02 verified`. In Snowsight (role `TF_ADMIN`), **Admin > Warehouses** lists the four warehouses, all `Suspended` when idle. `COMPUTE_WH`, `SNOWFLAKE_LEARNING_WH` and `SYSTEM$STREAMLIT_NOTEBOOK_WH` are trial defaults with no monitor of their own; the account monitor covers them.
 
+Your user holds `TF_ADMIN` since `scripts/bootstrap`. If you ran it before that grant was added, run `scripts/bootstrap --execute` again (it is idempotent).
+
 ## 3. Import lab: adopt hand-built objects
 Real teams start with click-ops. Terraform can adopt those objects without recreating them.
 

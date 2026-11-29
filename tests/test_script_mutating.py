@@ -93,3 +93,24 @@ def test_bootstrap_lets_the_pipeline_owner_run_its_tasks(sandbox):
     r = sandbox.run("bootstrap", "--execute", env={"PRIVATE_KEY_PASSPHRASE": "x"})
     assert r.returncode == 0, r.stderr
     assert any("GRANT EXECUTE TASK ON ACCOUNT TO ROLE TF_ADMIN" in c for c in sandbox.calls())
+
+
+def test_bootstrap_lets_the_human_admin_use_the_pipeline_role(sandbox):
+    # Guide 02 has the learner switch to TF_ADMIN in Snowsight.
+    prepare(sandbox, "bootstrap")
+    r = sandbox.run("bootstrap", "--execute", env={"PRIVATE_KEY_PASSPHRASE": "x"})
+    assert r.returncode == 0, r.stderr
+    # Quoted: the stored user name may be lower case or contain "@" and ".".
+    assert any('GRANT ROLE TF_ADMIN TO USER "learner@example.test"' in c for c in sandbox.calls())
+
+
+def test_bootstrap_preview_shows_the_grant_without_asking_who_you_are(sandbox):
+    r = sandbox.run("bootstrap")
+    assert 'GRANT ROLE TF_ADMIN TO USER "<your user>"' in r.stdout and sandbox.calls() == []
+
+
+def test_bootstrap_stops_when_it_cannot_tell_who_you_are(sandbox):
+    prepare(sandbox, "bootstrap")
+    sandbox.fake("snow", 'case "${@: -1}" in "SELECT CURRENT_USER() AS U") echo "boom"; exit 1 ;; esac')
+    r = sandbox.run("bootstrap", "--execute", env={"PRIVATE_KEY_PASSPHRASE": "x"})
+    assert r.returncode != 0 and not any("TO USER \"" in c for c in sandbox.calls())
