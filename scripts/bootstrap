@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # One-time bootstrap, run by the human admin (MFA). Creates, in order:
 #   1) account-level resource monitor (hard stop) and one monitor per warehouse -> guardrails BEFORE any workload
-#   2) role TF_ADMIN + service user TERRAFORM (key-pair only, no password)
+#   2) role TF_ADMIN (granted to the service user TERRAFORM, key-pair only, and to you)
 #   3) an encrypted private key under ~/.snowflake/ and a [handson_tf] connection entry
 # Idempotent. Previews by default; acts only with --execute.
 # Usage: scripts/bootstrap [--execute|--dry-run] [--connection NAME] [--quota CREDITS]
@@ -55,6 +55,13 @@ pubkey="<public key body>"
 sql "CREATE USER IF NOT EXISTS TERRAFORM TYPE = SERVICE DEFAULT_ROLE = TF_ADMIN COMMENT = 'Terraform service identity (key-pair only)'"
 sql "ALTER USER TERRAFORM SET RSA_PUBLIC_KEY = '$pubkey'"
 sql "GRANT ROLE TF_ADMIN TO USER TERRAFORM"
+# You switch to TF_ADMIN in Snowsight (guide 02). It is exempt from masking, so persona tests need secondary roles off.
+me="<your user>"
+if [ "$DRY_RUN" != "1" ]; then
+  me="$(snow sql -c "$conn" --format json -q "SELECT CURRENT_USER() AS U" \
+    | python3 -c "import sys,json; print(json.load(sys.stdin)[0]['U'].replace('\"', '\"\"'))")"
+fi
+sql "GRANT ROLE TF_ADMIN TO USER \"$me\""
 # Attaching AP_SERVICE to this user needs the privilege on the USER itself; the account-level grant above is not enough.
 sql "GRANT APPLY AUTHENTICATION POLICY ON USER TERRAFORM TO ROLE TF_ADMIN"
 

@@ -40,6 +40,8 @@ scripts/verify-step 02 --execute
 ```
 `[info] step 02 verified` と表示されること。Snowsight(ロール `TF_ADMIN`)の **Admin > Warehouses** に 4 つのウェアハウスが並び、アイドル時は `Suspended` になります。`COMPUTE_WH`、`SNOWFLAKE_LEARNING_WH`、`SYSTEM$STREAMLIT_NOTEBOOK_WH` はトライアルの既定で、専用のモニターはありません。アカウントモニターがこれらをカバーします。
 
+`scripts/bootstrap` の実行により、あなたのユーザーは `TF_ADMIN` を持っています。この付与が追加される前に実行した場合は、`scripts/bootstrap --execute` をもう一度実行してください(何度実行しても安全です)。
+
 ## 3. import ラボ: 手作業で作ったオブジェクトを取り込む
 実際のチームは画面操作から始まります。Terraform は、既存のオブジェクトを作り直さずに管理下へ取り込めます。
 

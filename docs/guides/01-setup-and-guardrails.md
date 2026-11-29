@@ -86,12 +86,13 @@ Expect `[info] step 01 verified`. If the connection test fails, see the error ta
 ## 4. Guardrails before workloads
 ```bash
 scripts/bootstrap                # preview: prints every SQL statement; nothing is executed
-scripts/bootstrap --execute --quota 80  # account + per-warehouse resource monitors, TF_ADMIN role, TERRAFORM service user + key pair
+scripts/bootstrap --execute --quota 80  # account + per-warehouse resource monitors, TF_ADMIN role (also granted to you), TERRAFORM service user + key pair
 scripts/cost-guard --status
 ```
 - **Account resource monitor** `HANDSON_ACCOUNT_MONITOR`: quota 80 credits, notify at 50/75/90 %, suspend at 95 %, `SUSPEND_IMMEDIATE` at 100 %. It must be set by `ACCOUNTADMIN`, so the script creates it, not Terraform.
 - **Why 80 and not 88:** at $4.50/credit $400 is about 88 credits; the gap is a safety margin for credits that bill after a monitor trips. Recompute with your real rate: `--quota $(( 400 * 100 / (rate_cents) ))`, then subtract 10 %.
 - **Service identity:** user `TERRAFORM` (`TYPE = SERVICE`, key-pair only, no password) with role `TF_ADMIN`, which gets only the account privileges Terraform needs. The key is encrypted with the passphrase in `PRIVATE_KEY_PASSPHRASE` (the one you exported for the admin key, so a single export serves both connections; `bootstrap --execute` refuses to run without it). It lives in `~/.snowflake/`, never in the repo. Keep `PRIVATE_KEY_PASSPHRASE` exported when running Terraform.
+- **Your user:** the script also grants `TF_ADMIN` to the user of `handson_admin`, so you can switch to it in Snowsight ([guide 02](02-rbac-and-terraform.md)). `TF_ADMIN` is exempt from masking: when you test a persona, turn secondary roles off first ([guide 04](04-governance.md)).
 - **Warehouse monitors:** `scripts/bootstrap` also creates one per warehouse (`LOAD_WH_MONITOR` 10, `TRANSFORM_WH_MONITOR` 10, `BI_WH_MONITOR` 10, `MONITOR_WH_MONITOR` 5 credits; notify 75/90, suspend 100, suspend immediately 110). Only `ACCOUNTADMIN` can create a resource monitor or attach one to a warehouse, so Terraform (`TF_ADMIN`) does neither. After guide 02's `terraform apply`, run `scripts/attach-monitors --execute`.
 - **Emergency stop:** `scripts/cost-guard --suspend-all --execute` (without `--execute` nothing is suspended).
 
