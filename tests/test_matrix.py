@@ -183,3 +183,30 @@ def test_every_sensitive_raw_table_has_a_masked_case_for_the_platform_engineer()
     }
     assert sensitive <= covered, sorted(sensitive - covered)
     assert "HANBIT_RAW.CLAIMS.CLAIMS_STREAM" in covered
+
+
+def committed_cases():
+    return load_matrix(Path(__file__).parents[1] / "sql/matrix/access-matrix.yaml", include_stretch=True)
+
+
+def test_every_denied_object_also_has_a_case_that_reads_it():
+    # A missing table also raises "denied" (errno 2003), so a denial proves nothing unless someone can read the object.
+    cases = committed_cases()
+    readable = {c.object for c in cases if c.expect != "denied"}
+    unproven = {c.object for c in cases if c.expect == "denied"} - readable
+    assert not unproven, sorted(unproven)
+
+
+def test_every_role_with_a_denied_case_also_has_one_that_succeeds():
+    # AUDITOR is left out: it holds no data roles, so there is nothing it could successfully read here.
+    cases = committed_cases()
+    succeeds = {c.role for c in cases if c.expect != "denied"}
+    unproven = {c.role for c in cases if c.expect == "denied"} - succeeds - {"AUDITOR"}
+    assert not unproven, sorted(unproven)
+
+
+def test_marketing_positive_controls_are_core_cases_that_aggregate_and_filter():
+    core = load_matrix(Path(__file__).parents[1] / "sql/matrix/access-matrix.yaml")
+    sqls = [c.sql for c in core if c.role == "MARKETING_ANALYST" and c.expect == "visible"]
+    assert any("GROUP BY AGE_BAND" in s for s in sqls), sqls
+    assert any("WHERE CUSTOMER_ID IS NOT NULL" in s for s in sqls), sqls

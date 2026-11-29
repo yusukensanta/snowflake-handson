@@ -76,6 +76,7 @@ scripts/access-matrix               # コアのケース(6 ペルソナ)。--str
   done
   scripts/access-matrix
   ```
+- **拒否には肯定側の対照が必要です。** 権限やテーブルがない場合も「denied」になるため、`denied` のケースを持つペルソナとオブジェクトには、成功しなければならないケースも用意しています(データ用ロールを持たない `AUDITOR` は例外)。マーケティングでは、`AGE_BAND` ごとの集計と `CUSTOMER_ID` で絞り込んだ件数は成功し、その行や列そのものの SELECT は失敗します。マトリクスを実行する前に、それぞれの結果を予想してみてください。
 - `denied` が成功と判定されるのは、権限エラーまたはポリシーエラーの場合だけです。ネットワークやウェアハウスのエラーは実行を中断します(そうでないと「成功」に見えてしまうため)。
 - **わざと壊す:** `ALTER TAG HANBIT_GOV.TAGS.SENSITIVITY UNSET MASKING POLICY HANBIT_GOV.POLICIES.MASK_SENSITIVE_STRING;` を実行して再実行すると、`masked` のケースが「leak」で失敗します。`terraform apply` で元に戻します。
 - その後、マトリクス自身の読み取りを監査します: `sql/audit.sql`(ガイド 07)。
