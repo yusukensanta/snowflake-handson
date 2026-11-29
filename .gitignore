@@ -21,7 +21,7 @@ __pycache__/
 .coverage
 htmlcov/
 # Generated / scratch
-data/out/
+data/
 .progress/
 .superpowers/
 tags.auto.tfvars.json

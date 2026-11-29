@@ -22,7 +22,7 @@ def _c(name: str, type_: str, s: Sensitivity = "none") -> Column:
     return Column(name, type_, s)
 
 
-SCHEMAS: dict[str, list[Column]] = {
+_BUSINESS_COLUMNS: dict[str, list[Column]] = {
     "underwriting": [
         _c("policy_id", "VARCHAR"), _c("customer_id", "VARCHAR"),
         _c("customer_name", "VARCHAR", "pii"), _c("rrn", "VARCHAR", "pii"),
@@ -56,3 +56,6 @@ SCHEMAS: dict[str, list[Column]] = {
         _c("age_band", "VARCHAR"), _c("campaign", "VARCHAR"), _c("converted", "BOOLEAN"),
     ],
 }
+
+# Last in every table: when the source last wrote the row. CURATED keeps the latest version of each key.
+SCHEMAS: dict[str, list[Column]] = {d: [*cols, _c("updated_at", "TIMESTAMP_NTZ")] for d, cols in _BUSINESS_COLUMNS.items()}

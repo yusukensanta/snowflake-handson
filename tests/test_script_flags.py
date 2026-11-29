@@ -83,9 +83,9 @@ def test_gen_data_rejects_bad_arguments_in_a_preview(sandbox, args):
 def test_gen_data_accepts_every_option_of_the_generator(sandbox):
     """The shell check duplicates the option list in cli.py; this keeps the two together."""
     cli = (ROOT / "src/hanbit_gen/cli.py").read_text()
-    options = re.findall(r'add_argument\("(--[a-z-]+)"', cli)
-    assert len(options) >= 9
-    for option in options:
-        for args in ((option, "x"), (f"{option}=x",)):
+    options = re.findall(r'add_argument\("(--[a-z-]+)"(.*)', cli)
+    assert len(options) >= 11
+    for option, rest in options:
+        for args in ([(option,)] if "store_true" in rest else [(option, "x"), (f"{option}=x",)]):
             assert sandbox.run("gen-data", *args).returncode == 0, args
     assert sandbox.run("gen-data", "--help").returncode == 0

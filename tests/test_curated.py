@@ -34,7 +34,7 @@ def test_each_table_unions_the_batch_and_streaming_sources(domain):
 
 def test_dedupes_on_first_column_keeping_latest_batch():
     sql = curated_dynamic_tables_sql()
-    assert "QUALIFY ROW_NUMBER() OVER (PARTITION BY CLAIM_ID ORDER BY CLAIM_ID) = 1" in sql
+    assert "QUALIFY ROW_NUMBER() OVER (PARTITION BY CLAIM_ID ORDER BY UPDATED_AT DESC NULLS LAST) = 1" in sql
 
 
 def test_sensitive_columns_keep_names_so_tag_policies_apply():

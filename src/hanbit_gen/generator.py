@@ -6,14 +6,29 @@ import gzip
 import io
 import json
 import random
-from collections.abc import Callable
+from collections.abc import Callable, Generator, Iterable, Iterator
+from contextlib import contextmanager
+from datetime import datetime, timedelta
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 from . import fakers as f
 from .schema import REGIONS, SCHEMAS
 
 Row = dict[str, object]
+
+FIRST_UPDATE = datetime(2026, 1, 1)
+NULL_KEY_ROWS = 3
+BAD_GOOD_ROWS = 5
+# What an update changes in the second batch, per domain. Each function returns a value different from the old one.
+UPDATES: dict[str, tuple[str, Callable[[Any], object]]] = {
+    "underwriting": ("annual_premium", lambda v: v + 1000),
+    "claims": ("status", lambda v: "denied" if v == "paid" else "paid"),
+    "lending": ("status", lambda v: "default" if v == "closed" else "closed"),
+    "finance": ("amount", lambda v: v + 1000),
+    "risk_fraud": ("score", lambda v: round((v + 1) % 100, 2)),
+    "marketing": ("converted", lambda v: not v),
+}
 
 
 def _customer(rng: random.Random, pool: int) -> str:
@@ -69,30 +84,90 @@ def _make_rows(domain: str) -> Callable[[random.Random, int, int], Row]:
             "risk_fraud": risk_fraud, "marketing": marketing}[domain]
 
 
-def generate(domain: str, seed: int, rows: int, out_dir: Path,
-             fmt: Literal["csv", "ndjson"] = "csv") -> Path:
-    """Write `<domain>.<fmt>.gz` into out_dir; identical output for identical arguments."""
+def _updated_at(sequence: int) -> str:
+    # From the row's position, not the random stream, so it never disturbs the other values.
+    return str(FIRST_UPDATE + timedelta(seconds=sequence))
+
+
+def _check_domain(domain: str) -> None:
     if domain not in SCHEMAS:
         raise ValueError(f"unknown domain: {domain}")
-    out_dir.mkdir(parents=True, exist_ok=True)
+
+
+def _first_batch(domain: str, seed: int, rows: int) -> Iterator[Row]:
     rng = random.Random(f"{seed}:{domain}")
     make = _make_rows(domain)
-    cols = [c.name for c in SCHEMAS[domain]]
-    pool = max(rows // 3, 1)
-    path = out_dir / f"{domain}.{fmt}.gz"
+    for i in range(rows):
+        yield make(rng, i, max(rows // 3, 1)) | {"updated_at": _updated_at(i)}
+
+
+@contextmanager
+def _gzip_text(path: Path) -> Generator[io.TextIOWrapper]:
+    path.parent.mkdir(parents=True, exist_ok=True)
     # mtime=0 and empty filename keep the gzip header (and so the bytes) reproducible
     with (
         open(path, "wb") as raw,
         gzip.GzipFile(filename="", fileobj=raw, mode="wb", mtime=0) as gz,
         io.TextIOWrapper(gz, encoding="utf-8", newline="") as text,
     ):
-        writer = csv.DictWriter(text, fieldnames=cols, lineterminator="\n") if fmt == "csv" else None
-        if writer:
+        yield text
+
+
+def _write(path: Path, domain: str, rows: Iterable[Row], fmt: Literal["csv", "ndjson"]) -> Path:
+    with _gzip_text(path) as text:
+        if fmt == "csv":
+            writer = csv.DictWriter(text, fieldnames=[c.name for c in SCHEMAS[domain]], lineterminator="\n")
             writer.writeheader()
-        for i in range(rows):
-            row = make(rng, i, pool)
-            if writer:
-                writer.writerow(row)
-            else:
-                text.write(json.dumps(row, separators=(",", ":")) + "\n")
+            writer.writerows(rows)
+        else:
+            text.writelines(json.dumps(row, separators=(",", ":")) + "\n" for row in rows)
+    return path
+
+
+def generate(domain: str, seed: int, rows: int, out_dir: Path,
+             fmt: Literal["csv", "ndjson"] = "csv") -> Path:
+    """Write `<domain>.<fmt>.gz` into out_dir; identical output for identical arguments."""
+    _check_domain(domain)
+    return _write(out_dir / f"{domain}.{fmt}.gz", domain, _first_batch(domain, seed, rows), fmt)
+
+
+def generate_changes(domain: str, seed: int, rows: int, out_dir: Path,
+                     fmt: Literal["csv", "ndjson"] = "csv") -> Path:
+    """Write `<domain>.batch2.<fmt>.gz`: what a source might send after `generate(domain, seed, rows, ...)`.
+
+    With k = max(rows // 200, 1): k updates of existing keys, k exact duplicates, k new keys, and 3 rows without a key.
+    """
+    _check_domain(domain)
+    if rows < 2:
+        raise ValueError("a second batch needs at least 2 rows in the first batch")
+    k = max(rows // 200, 1)
+    rng = random.Random(f"{seed}:{domain}:changes")
+    picked = rng.sample(range(rows), 2 * k)
+    updated, repeated = set(picked[:k]), set(picked[k:])
+    column, change = UPDATES[domain]
+    batch: list[Row] = []
+    for i, row in enumerate(_first_batch(domain, seed, rows)):
+        if i in updated:
+            batch.append(row | {column: change(row[column]), "updated_at": _updated_at(rows + len(batch))})
+        elif i in repeated:
+            batch.append(row)
+    make, key = _make_rows(domain), SCHEMAS[domain][0].name
+    for i in range(rows, rows + k + NULL_KEY_ROWS):
+        row = make(rng, i, max(rows // 3, 1)) | {"updated_at": _updated_at(rows + len(batch))}
+        if i >= rows + k:
+            row[key] = None
+        batch.append(row)
+    return _write(out_dir / f"{domain}.batch2.{fmt}.gz", domain, batch, fmt)
+
+
+def generate_bad(seed: int, out_dir: Path) -> Path:
+    """Write `claims.bad.csv.gz`: 5 loadable rows, then one row each with a bad number, a bad date, a missing column."""
+    columns = [c.name for c in SCHEMAS["claims"]]
+    rows = [[row[c] for c in columns] for row in _first_batch("claims", seed, BAD_GOOD_ROWS + 3)]
+    rows[BAD_GOOD_ROWS][columns.index("claim_amount")] = "twelve thousand"
+    rows[BAD_GOOD_ROWS + 1][columns.index("filed_date")] = "2026-02-30"
+    del rows[BAD_GOOD_ROWS + 2][-1]
+    path = out_dir / "claims.bad.csv.gz"
+    with _gzip_text(path) as text:
+        csv.writer(text, lineterminator="\n").writerows([columns, *rows])
     return path
