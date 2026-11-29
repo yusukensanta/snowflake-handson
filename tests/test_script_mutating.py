@@ -86,3 +86,10 @@ def test_bootstrap_lets_the_pipeline_owner_read_data_quality_results(sandbox):
     assert r.returncode == 0, r.stderr
     grant = "GRANT APPLICATION ROLE SNOWFLAKE.DATA_QUALITY_MONITORING_VIEWER TO ROLE TF_ADMIN"
     assert any(grant in c for c in sandbox.calls())
+
+
+def test_bootstrap_lets_the_pipeline_owner_run_its_tasks(sandbox):
+    prepare(sandbox, "bootstrap")
+    r = sandbox.run("bootstrap", "--execute", env={"PRIVATE_KEY_PASSPHRASE": "x"})
+    assert r.returncode == 0, r.stderr
+    assert any("GRANT EXECUTE TASK ON ACCOUNT TO ROLE TF_ADMIN" in c for c in sandbox.calls())

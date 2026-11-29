@@ -1,7 +1,7 @@
 # 03 · Ingestion
 
 <!-- nav:top -->
-[🏠 7-day map](../../README.md#7-day-map) · ← [02 RBAC & Terraform](02-rbac-and-terraform.md) · [05 Transform & Iceberg](05-transform-and-iceberg.md) →
+[🏠 7-day map](../../README.md#7-day-map) · ← [02 RBAC & Terraform](02-rbac-and-terraform.md) · [03b Fundamentals](03b-fundamentals.md) →
 <!-- /nav:top -->
 
 **Japanese version:** [../ja/guides/03-ingestion.md](../ja/guides/03-ingestion.md)
@@ -80,5 +80,5 @@ Expect:
 
 ---
 <!-- nav:bottom -->
-[🏠 7-day map](../../README.md#7-day-map) · ← [02 RBAC & Terraform](02-rbac-and-terraform.md) · [05 Transform & Iceberg](05-transform-and-iceberg.md) →
+[🏠 7-day map](../../README.md#7-day-map) · ← [02 RBAC & Terraform](02-rbac-and-terraform.md) · [03b Fundamentals](03b-fundamentals.md) →
 <!-- /nav:bottom -->

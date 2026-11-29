@@ -1,7 +1,7 @@
 # 05 · 変換と Iceberg
 
 <!-- nav:top -->
-[🏠 7日間の流れ](../../../README.ja.md#7日間の流れ) · ← [03 データ取り込み](03-ingestion.md) · [04 ガバナンス](04-governance.md) →
+[🏠 7日間の流れ](../../../README.ja.md#7日間の流れ) · ← [03b 基礎](03b-fundamentals.md) · [04 ガバナンス](04-governance.md) →
 <!-- /nav:top -->
 
 **English:** [../../guides/05-transform-and-iceberg.md](../../guides/05-transform-and-iceberg.md)
@@ -95,5 +95,5 @@ snow sql -c handson_tf -q "SHOW PARAMETERS LIKE 'ICEBERG_VERSION' IN TABLE HANBI
 
 ---
 <!-- nav:bottom -->
-[🏠 7日間の流れ](../../../README.ja.md#7日間の流れ) · ← [03 データ取り込み](03-ingestion.md) · [04 ガバナンス](04-governance.md) →
+[🏠 7日間の流れ](../../../README.ja.md#7日間の流れ) · ← [03b 基礎](03b-fundamentals.md) · [04 ガバナンス](04-governance.md) →
 <!-- /nav:bottom -->
