@@ -6,7 +6,7 @@
 
 **Japanese version:** [../ja/guides/03b-fundamentals.md](../ja/guides/03b-fundamentals.md)
 
-The other guides use Snowflake; this one takes the engine apart. Five short labs run in a sandbox database, `HANBIT_LAB`, that no later guide needs. Run them from the repo root. For each: open the file, predict the result, then run it.
+The other guides use Snowflake; this one takes the engine apart. Six short labs run in a sandbox database, `HANBIT_LAB`, that no later guide needs. Run them from the repo root. For each: open the file, predict the result, then run it.
 
 If you ran `scripts/bootstrap` before this guide existed, grant what lab 5 needs once:
 ```bash
@@ -70,7 +70,35 @@ Expect two `INSERT` changes in the stream, a succeeded task run, one row in `ORD
 | Scheduling and order | yours | `TARGET_LAG`, managed by Snowflake |
 | Choose it for | procedural steps, `MERGE` rules, calls to other code | joins, aggregates and deduplication kept fresh |
 
-## 6. Data sharing (concept only)
+## 6. Compute and storage are separate
+Tables live in storage that Snowflake manages; a [warehouse](https://docs.snowflake.com/en/user-guide/warehouses-overview) is compute only. Here two warehouses, `TRANSFORM_WH` and `BI_WH`, work on one table.
+```bash
+snow sql -c handson_tf -f sql/labs/fundamentals-6-compute-and-storage.sql
+```
+| Step in the file | Expect | What it shows |
+|---|---|---|
+| 2: after the suspend | `SHOW TABLES` lists 1,000,000 rows and their bytes, `COUNT(*)` answers, `TRANSFORM_WH` stays suspended | data does not depend on running compute; the count comes from metadata |
+| 3: read on `BI_WH` | a result; `BI_WH` is started, `TRANSFORM_WH` still suspended | a second warehouse needs no copy and no load |
+| 4: insert on `TRANSFORM_WH`, read on `BI_WH` | the new row | there is one copy, so nothing to synchronise |
+| 5: resize `BI_WH` | only `BI_WH` changes size; `bytes` is the same before and after | you size compute without touching storage |
+| 6: query history | both warehouse names; the `COUNT(*)` row has no size and 0 bytes scanned | which compute did what |
+
+Optional, to see isolation: run these in two terminals. The second query does not queue behind the first, because the two share data but not compute.
+```bash
+# Terminal 1: a deliberately heavy self-join on TRANSFORM_WH, about 1 billion joined rows
+snow sql -c handson_tf -q "USE ROLE TF_ADMIN; USE WAREHOUSE TRANSFORM_WH; SELECT COUNT(*), SUM(a.AMOUNT + b.AMOUNT) FROM HANBIT_LAB.DEMO.SHARED_ORDERS a JOIN HANBIT_LAB.DEMO.SHARED_ORDERS b ON a.CUSTOMER_NO = b.CUSTOMER_NO"
+```
+```bash
+# Terminal 2, while terminal 1 is still running
+snow sql -c handson_tf -q "USE ROLE TF_ADMIN; USE WAREHOUSE BI_WH; SELECT SUM(AMOUNT) FROM HANBIT_LAB.DEMO.SHARED_ORDERS"
+```
+
+A running warehouse still caches what it has read (lab 1), so compute is not completely stateless. The script sets the size of `BI_WH` back. If it stopped half way, run:
+```bash
+snow sql -c handson_tf -q "ALTER WAREHOUSE BI_WH SET WAREHOUSE_SIZE = 'XSMALL'"
+```
+
+## 7. Data sharing (concept only)
 [Secure Data Sharing](https://docs.snowflake.com/en/user-guide/data-sharing-intro) lets another Snowflake account query your tables without a copy or a pipeline: you grant objects to a **share**, and the consumer pays for their own compute. It needs a second account, so there is no lab. Cloud analogue: Redshift data sharing or BigQuery Analytics Hub.
 
 ## Clean up
@@ -79,13 +107,13 @@ snow sql -c handson_tf -q "DROP DATABASE IF EXISTS HANBIT_LAB"
 ```
 
 ## Cost of this step
-About 1 credit on `TRANSFORM_WH` (an estimate, not measured), taken from the reserve. Its monitor allows 15 credits a month and guide 05 needs about 8, so check `scripts/cost-guard --status` if you repeat the labs.
+About 1 credit on `TRANSFORM_WH`, plus under 0.5 for lab 6, split between `TRANSFORM_WH` and `BI_WH` (estimates, not measured), taken from the reserve. Its monitor allows 15 credits a month and guide 05 needs about 8, so check `scripts/cost-guard --status` if you repeat the labs.
 
 ## Verify
 
 ```bash
 snow sql -c handson_tf -q "SHOW DATABASES LIKE 'HANBIT_LAB'"        # no rows
-snow sql -c handson_tf -q "SHOW WAREHOUSES LIKE 'TRANSFORM_WH'"     # size X-Small
+snow sql -c handson_tf -q "SHOW WAREHOUSES LIKE '%_WH'"             # TRANSFORM_WH and BI_WH are X-Small
 ```
 
 ---
