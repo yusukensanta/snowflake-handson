@@ -22,13 +22,16 @@ Coming back later? Suspend rather than destroy: `scripts/cost-guard --suspend-al
 read -rs PRIVATE_KEY_PASSPHRASE && export PRIVATE_KEY_PASSPHRASE   # type the passphrase, then Enter
 source scripts/tf-env                                              # exports the variables Terraform reads
 scripts/teardown               # preview
-scripts/teardown --execute --yes  # suspend compute, detach policies, drop HANBIT_LAB, terraform destroy, drop OPS db, monitors, TERRAFORM user, TF_ADMIN
+scripts/teardown --execute --yes  # suspend compute, drop HANBIT_LAB and the sharing lab, detach policies, terraform destroy, drop OPS db, monitors, TERRAFORM user, TF_ADMIN
 ```
 The `snow sql -c handson_admin` steps inside the script keep the user, role and key of that connection. It is destructive: without `--execute` it only previews, and with `--execute` it refuses to run without `--yes`. If it stops with an error, nothing after that step ran: fix the cause and run it again.
 
 **Why detach first?** `scripts/apply-policies` attaches the row access, aggregation and projection policies to tables, and a service authentication policy to the `TERRAFORM` user, outside Terraform. Snowflake [refuses to drop an attached policy](https://docs.snowflake.com/en/sql-reference/sql/drop-row-access-policy), so the script removes them before `terraform destroy`. A `not detached, continuing` line is normal for anything you never attached.
 
+**If you ran [guide 04b](04b-sharing.md),** the script first runs `scripts/sharing-lab cleanup`, which drops the reader account, the share, `HANBIT_SHARE` and the persona users, and removes their keys and connections. If it prints `sharing lab not fully removed`, the teardown continues; check `SHOW MANAGED ACCOUNTS` and `SHOW SHARES` yourself, because a reader account left behind can still use credits.
+
 ## What the script leaves behind
+- Managed accounts you created by hand (`SHOW MANAGED ACCOUNTS`).
 - Local keys: delete the `~/.snowflake/*.p8` files you generated, and remove the admin key as [guide 01](01-setup-and-guardrails.md) describes, after the checks below.
 - Guide 08: any separate plan user and role you created, the GitHub environment secrets, the HCP Terraform API token and workspace.
 - Appendix: your AWS resources.
@@ -45,6 +48,8 @@ snow sql -c handson_admin -q "SHOW WAREHOUSES"            # none of LOAD_WH, TRA
 snow sql -c handson_admin -q "SHOW RESOURCE MONITORS"     # no *_WH_MONITOR and no HANDSON_ACCOUNT_MONITOR
 snow sql -c handson_admin -q "SHOW DATABASES LIKE 'HANBIT%'"   # no rows
 snow sql -c handson_admin -q "SHOW USERS LIKE 'TERRAFORM'"   # no rows
+snow sql -c handson_admin -q "SHOW MANAGED ACCOUNTS"         # no HANBIT_READER
+snow sql -c handson_admin -q "SHOW USERS LIKE 'HANBIT%'"     # no rows
 ```
 After teardown the `handson_tf` connection no longer works, so use `handson_admin` for these checks.
 

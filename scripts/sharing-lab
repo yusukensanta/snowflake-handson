@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Data sharing lab (guide 04b): a share, a reader account and one key-pair user per persona, in both accounts.
+# setup creates them, cleanup drops them. Previews by default; acts only with --execute.
+# Usage: scripts/sharing-lab setup|cleanup [--execute|--dry-run]
+set -eu
+here="$(cd "$(dirname "$0")" && pwd)"
+# shellcheck source=lib/common.sh
+. "$here/lib/common.sh"
+parse_common_flags "$@"
+set -- "${REST_ARGS[@]+"${REST_ARGS[@]}"}"
+if [ $# -ne 1 ] || { [ "$1" != "setup" ] && [ "$1" != "cleanup" ]; }; then
+  log_err "usage: sharing-lab setup|cleanup [--execute|--dry-run]"; exit 64
+fi
+action="$1"
+if [ "$DRY_RUN" = "1" ]; then
+  if [ "$action" = "setup" ]; then
+    log_info "would grant CREATE SHARE and MANAGE SHARE TARGET to TF_ADMIN (as ACCOUNTADMIN)"
+    log_info "would create HANBIT_SHARE (sql/sharing/provider.sql), share HANBIT_CLAIMS_SHARE and persona users"
+    log_info "would create reader account HANBIT_READER and set it up (sql/sharing/reader.sql); its compute is billed to you"
+    log_info "would write keys and hanbit_* connections next to connections.toml"
+  else
+    log_info "would drop reader account HANBIT_READER, share HANBIT_CLAIMS_SHARE, database HANBIT_SHARE and the persona users"
+    log_info "would revoke the two sharing privileges from TF_ADMIN and remove the hanbit_* keys and connections"
+  fi
+fi
+cd "$here/.."
+run uv run python -m sfops.sharing "$action"

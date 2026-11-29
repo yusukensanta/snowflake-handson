@@ -1,7 +1,7 @@
 # 06 · BI and AI
 
 <!-- nav:top -->
-[🏠 7-day map](../../README.md#7-day-map) · ← [04 Governance](04-governance.md) · [07 Monitoring & FinOps](07-monitoring-finops-teardown.md) →
+[🏠 7-day map](../../README.md#7-day-map) · ← [04b Sharing](04b-sharing.md) · [07 Monitoring & FinOps](07-monitoring-finops-teardown.md) →
 <!-- /nav:top -->
 
 **Japanese version:** [../ja/guides/06-bi-and-ai.md](../ja/guides/06-bi-and-ai.md)
@@ -43,5 +43,5 @@ scripts/verify-step 06 --execute
 
 ---
 <!-- nav:bottom -->
-[🏠 7-day map](../../README.md#7-day-map) · ← [04 Governance](04-governance.md) · [07 Monitoring & FinOps](07-monitoring-finops-teardown.md) →
+[🏠 7-day map](../../README.md#7-day-map) · ← [04b Sharing](04b-sharing.md) · [07 Monitoring & FinOps](07-monitoring-finops-teardown.md) →
 <!-- /nav:bottom -->

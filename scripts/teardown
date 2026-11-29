@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Destroy everything the lab created. DESTRUCTIVE: previews by default; acts only with --execute --yes.
-# Order: suspend compute -> detach policies -> drop the lab database -> terraform destroy -> drop the rest.
+# Order: suspend compute -> drop the lab databases and the sharing lab -> detach policies -> terraform destroy
+# -> drop the rest.
 # Usage: scripts/teardown [--execute --yes | --dry-run] [--connection NAME]
 set -eu
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -19,6 +20,9 @@ fi
 run "$here/cost-guard" --execute --suspend-all --connection "$conn"
 admin="handson_admin"   # owns the account monitor, user and role; TF_ADMIN cannot drop itself
 run snow sql -c "$conn" -q "DROP DATABASE IF EXISTS HANBIT_LAB"   # guide 03b sandbox, owned by TF_ADMIN
+# Guide 04b: reader account, share, HANBIT_SHARE and persona users. It must run while TF_ADMIN still exists.
+run "$here/sharing-lab" cleanup --execute \
+  || log_err "sharing lab not fully removed; check SHOW MANAGED ACCOUNTS and SHOW SHARES. Continuing."
 # Policies attached outside Terraform would block terraform destroy.
 run "$here/apply-policies" --execute --detach --connection "$conn"
 run snow sql -c "$admin" -q "ALTER USER IF EXISTS TERRAFORM UNSET AUTHENTICATION POLICY" || log_info "no user policy to unset, continuing"

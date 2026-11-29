@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
+from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal
@@ -29,6 +31,7 @@ class Case:
     warehouse: str = "BI_WH"
     sql: str | None = None
     stretch: bool = False
+    connection: str | None = None  # sign in as this connection instead of the shared one
 
 
 @dataclass(frozen=True)
@@ -45,7 +48,8 @@ def load_matrix(path: Path, include_stretch: bool = False) -> list[Case]:
         if raw.get("expect") not in EXPECTS:
             raise ValueError(f"bad expect {raw.get('expect')!r}; choose from {sorted(EXPECTS)}")
         case = Case(**raw)
-        for ident in (case.role, case.warehouse, case.object, case.column or "x"):
+        for ident in (case.role, case.warehouse, case.object, case.column or "x",
+                      case.connection or "x"):
             if not _IDENT.match(ident):
                 raise ValueError(f"unsafe identifier {ident!r}")
         if case.stretch and not include_stretch:
@@ -117,6 +121,20 @@ def run_matrix(conn: Any, cases: list[Case]) -> list[Result]:
     return results
 
 
+def run_cases(cases: list[Case], connect: Callable[[str], AbstractContextManager[Any]], default: str,
+              per_user: bool = False) -> list[Result]:
+    """Run each case on its own connection, else the persona's own user (per_user), else the default one."""
+    groups: dict[str, list[int]] = {}
+    for i, case in enumerate(cases):
+        own = f"hanbit_{case.role.lower()}" if per_user else default
+        groups.setdefault(case.connection or own, []).append(i)
+    results: dict[int, Result] = {}
+    for name, indexes in groups.items():
+        with connect(name) as conn:
+            results.update(zip(indexes, run_matrix(conn, [cases[i] for i in indexes]), strict=True))
+    return [results[i] for i in range(len(cases))]
+
+
 def main(argv: list[str] | None = None) -> int:
     import argparse
 
@@ -126,10 +144,11 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--connection", default="handson_admin", help="human user that holds the persona roles")
     p.add_argument("--matrix", type=Path, default=Path("sql/matrix/access-matrix.yaml"))
     p.add_argument("--stretch", action="store_true")
+    p.add_argument("--per-user", action="store_true",
+                   help="sign in as each persona's own service user (scripts/sharing-lab setup)")
     a = p.parse_args(argv)
     cases = load_matrix(a.matrix, include_stretch=a.stretch)
-    with connect(a.connection) as conn:
-        results = run_matrix(conn, cases)
+    results = run_cases(cases, connect, a.connection, per_user=a.per_user)
     for r in results:
         print(f"{'PASS' if r.passed else 'FAIL'}  {r.case.role:<24} {r.case.expect:<8} {r.case.object}"
               f"{'.' + r.case.column if r.case.column else ''}  {r.detail}")

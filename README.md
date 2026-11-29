@@ -18,6 +18,7 @@ proven by an automated access test matrix, plus monitoring, FinOps and a clean t
 | 2 | [03 Ingestion](docs/guides/03-ingestion.md), [03b Fundamentals](docs/guides/03b-fundamentals.md) | Ingestion; pruning, caches, warehouses, Time Travel, clones, JSON, streams and tasks |
 | 3 | [05 Transform & Iceberg](docs/guides/05-transform-and-iceberg.md) (part 1) | Transform to CURATED (policies attach there, so this comes first) |
 | 4-5 | [04 Governance](docs/guides/04-governance.md) | Governance: tags, masking, row access, access matrix |
+| opt | [04b Sharing](docs/guides/04b-sharing.md) | Share with a reader account; switch accounts and users to prove the policies |
 | 5 | [05 Transform & Iceberg](docs/guides/05-transform-and-iceberg.md) (part 2) | Iceberg v3 |
 | 6 | [06 BI & AI](docs/guides/06-bi-and-ai.md) | BI and AI |
 | 7 | [07 Monitoring & FinOps](docs/guides/07-monitoring-finops-teardown.md) | Monitoring, FinOps |

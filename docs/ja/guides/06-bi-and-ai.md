@@ -1,7 +1,7 @@
 # 06 · BI と AI
 
 <!-- nav:top -->
-[🏠 7日間の流れ](../../../README.ja.md#7日間の流れ) · ← [04 ガバナンス](04-governance.md) · [07 監視と FinOps](07-monitoring-finops-teardown.md) →
+[🏠 7日間の流れ](../../../README.ja.md#7日間の流れ) · ← [04b データ共有](04b-sharing.md) · [07 監視と FinOps](07-monitoring-finops-teardown.md) →
 <!-- /nav:top -->
 
 **English:** [../../guides/06-bi-and-ai.md](../../guides/06-bi-and-ai.md)
@@ -43,5 +43,5 @@ scripts/verify-step 06 --execute
 
 ---
 <!-- nav:bottom -->
-[🏠 7日間の流れ](../../../README.ja.md#7日間の流れ) · ← [04 ガバナンス](04-governance.md) · [07 監視と FinOps](07-monitoring-finops-teardown.md) →
+[🏠 7日間の流れ](../../../README.ja.md#7日間の流れ) · ← [04b データ共有](04b-sharing.md) · [07 監視と FinOps](07-monitoring-finops-teardown.md) →
 <!-- /nav:bottom -->

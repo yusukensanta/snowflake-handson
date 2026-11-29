@@ -22,4 +22,4 @@ Public tutorial repo: governed Snowflake pipeline for a fictional insurance + le
 
 ## Layout
 `docs/guides` (EN) · `docs/ja/guides` (JA) · `terraform/modules,envs` · `sql/` (non-Terraform DDL, access matrix) ·
-`src/hanbit_gen` (generator) · `src/sfops` (connection, cost, matrix, streaming) · `scripts/` · `apps/streamlit` · `.claude/{commands,skills}`
+`src/hanbit_gen` (generator) · `src/sfops` (connection, cost, matrix, sharing, streaming) · `scripts/` · `apps/streamlit` · `.claude/{commands,skills}`
