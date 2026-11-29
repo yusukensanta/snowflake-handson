@@ -9,7 +9,7 @@ EN_GUIDES = sorted((ROOT / "docs/guides").glob("*.md"))
 JA_GUIDES = sorted((ROOT / "docs/ja/guides").glob("*.md"))
 CHANGES = (
     "apply-curated", "apply-policies", "attach-monitors", "bootstrap", "gen-data", "install-tools",
-    "load-batch", "setup-github", "stream-load", "teardown", "verify-step", "cost-guard --suspend-all",
+    "load-batch", "setup-github", "sharing-lab", "stream-load", "teardown", "verify-step", "cost-guard --suspend-all",
 )
 FENCE = re.compile(r"^```[^\n]*\n(.*?)^```", re.MULTILINE | re.DOTALL)
 

@@ -1,0 +1,22 @@
+# Sharing lab (guide 04b). Run: scripts/access-matrix --matrix sql/matrix/share-matrix.yaml
+# Each case signs in as its own service user (connection); the users exist after scripts/sharing-lab setup.
+cases:
+  # --- provider account: an account role of your own holding SEOUL_READER
+  - {connection: hanbit_marketing_analyst, role: MARKETING_ANALYST, object: HANBIT_SHARE.CLAIMS.CLAIMS, expect: regions, value: [Seoul]}
+  - {connection: hanbit_marketing_analyst, role: MARKETING_ANALYST, object: HANBIT_SHARE.CLAIMS.CLAIMS, column: CUSTOMER_NAME, expect: masked}
+  - {connection: hanbit_marketing_analyst, role: MARKETING_ANALYST, object: HANBIT_SHARE.CLAIMS.CLAIMS, column: PAID_AMOUNT, expect: masked}   # the open policy works where the account role is known
+  # --- reader account: READER_SEOUL
+  - {connection: hanbit_r_seoul, role: READER_SEOUL, object: HANBIT_SHARED.CLAIMS.CLAIMS, warehouse: READER_WH, expect: rows, value: 4}
+  - {connection: hanbit_r_seoul, role: READER_SEOUL, object: HANBIT_SHARED.CLAIMS.CLAIMS, warehouse: READER_WH, expect: regions, value: [Seoul]}
+  - {connection: hanbit_r_seoul, role: READER_SEOUL, object: HANBIT_SHARED.CLAIMS.CLAIMS, warehouse: READER_WH, column: CUSTOMER_NAME, expect: masked}
+  - {connection: hanbit_r_seoul, role: READER_SEOUL, object: HANBIT_SHARED.CLAIMS.CLAIMS, warehouse: READER_WH, column: PAID_AMOUNT, expect: visible}   # the leak: the fail-open policy hides nothing here
+  # --- reader account: READER_BUSAN
+  - {connection: hanbit_r_busan, role: READER_BUSAN, object: HANBIT_SHARED.CLAIMS.CLAIMS, warehouse: READER_WH, expect: rows, value: 3}
+  - {connection: hanbit_r_busan, role: READER_BUSAN, object: HANBIT_SHARED.CLAIMS.CLAIMS, warehouse: READER_WH, expect: regions, value: [Busan]}
+  - {connection: hanbit_r_busan, role: READER_BUSAN, object: HANBIT_SHARED.CLAIMS.CLAIMS, warehouse: READER_WH, column: CUSTOMER_NAME, expect: masked}
+  - {connection: hanbit_r_busan, role: READER_BUSAN, object: HANBIT_SHARED.CLAIMS.CLAIMS, warehouse: READER_WH, column: PAID_AMOUNT, expect: visible}   # the leak: the fail-open policy hides nothing here
+  # --- reader account: READER_PII
+  - {connection: hanbit_r_pii, role: READER_PII, object: HANBIT_SHARED.CLAIMS.CLAIMS, warehouse: READER_WH, expect: rows, value: 4}
+  - {connection: hanbit_r_pii, role: READER_PII, object: HANBIT_SHARED.CLAIMS.CLAIMS, warehouse: READER_WH, expect: regions, value: [Seoul]}
+  - {connection: hanbit_r_pii, role: READER_PII, object: HANBIT_SHARED.CLAIMS.CLAIMS, warehouse: READER_WH, column: CUSTOMER_NAME, expect: visible}
+  - {connection: hanbit_r_pii, role: READER_PII, object: HANBIT_SHARED.CLAIMS.CLAIMS, warehouse: READER_WH, column: PAID_AMOUNT, expect: visible}

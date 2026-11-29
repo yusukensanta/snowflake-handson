@@ -115,3 +115,30 @@ def test_teardown_reaches_destroy_when_detaching_the_user_policy_fails(sandbox):
     r = sandbox.run("teardown", "--execute", "--yes")
     assert r.returncode == 0, r.stderr
     assert any(c.startswith("terraform") and "destroy" in c for c in sandbox.calls())
+
+
+@pytest.mark.parametrize("action", ["setup", "cleanup"])
+def test_sharing_lab_previews_without_execute(sandbox, action):
+    r = sandbox.run("sharing-lab", action)
+    assert r.returncode == 0 and sandbox.calls() == []
+    assert "HANBIT_READER" in r.stdout and "Re-run with --execute to apply." in r.stdout
+
+
+@pytest.mark.parametrize("action", ["setup", "cleanup"])
+def test_sharing_lab_execute_runs_the_module(sandbox, action):
+    r = sandbox.run("sharing-lab", action, "--execute")
+    assert r.returncode == 0, r.stderr
+    assert sandbox.calls() == [f"uv run python -m sfops.sharing {action}"]
+
+
+@pytest.mark.parametrize("args", [(), ("destroy",), ("setup", "extra")])
+def test_sharing_lab_rejects_bad_arguments(sandbox, args):
+    assert sandbox.run("sharing-lab", *args, "--execute").returncode == 64 and sandbox.calls() == []
+
+
+def test_teardown_removes_the_sharing_lab_before_destroy(sandbox):
+    r = sandbox.run("teardown", "--execute", "--yes")
+    calls = sandbox.calls()
+    assert r.returncode == 0, r.stderr
+    destroy = next(i for i, c in enumerate(calls) if c.startswith("terraform") and "destroy" in c)
+    assert "uv run python -m sfops.sharing cleanup" in calls[:destroy]

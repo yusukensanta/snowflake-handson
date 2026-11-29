@@ -60,7 +60,7 @@ def test_open_read_rejects_unknown_argument(sandbox):
 
 @pytest.mark.parametrize("script", [
     "apply-curated", "apply-policies", "attach-monitors", "bootstrap", "check-secrets", "cost-guard",
-    "gen-data", "install-tools", "load-batch", "open-read", "preflight", "setup-github", "stream-load",
+    "gen-data", "install-tools", "load-batch", "open-read", "preflight", "setup-github", "sharing-lab", "stream-load",
     "teardown", "verify-step",
 ])
 @pytest.mark.parametrize("prefix", [(), ("--execute",)])

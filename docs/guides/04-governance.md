@@ -1,7 +1,7 @@
 # 04 · Governance: column, row and role control
 
 <!-- nav:top -->
-[🏠 7-day map](../../README.md#7-day-map) · ← [05 Transform & Iceberg](05-transform-and-iceberg.md) · [06 BI & AI](06-bi-and-ai.md) →
+[🏠 7-day map](../../README.md#7-day-map) · ← [05 Transform & Iceberg](05-transform-and-iceberg.md) · [04b Sharing](04b-sharing.md) →
 <!-- /nav:top -->
 
 **Japanese version:** [../ja/guides/04-governance.md](../ja/guides/04-governance.md)
@@ -79,9 +79,10 @@ scripts/access-matrix               # core cases (6 personas); add --stretch for
 - **A denial needs a positive control.** A missing grant or table also returns "denied", so every persona and object with a `denied` case also has a case that must succeed (`AUDITOR` holds no data roles and is the exception). For marketing: an aggregate by `AGE_BAND` and a count filtered on `CUSTOMER_ID` succeed, while selecting those rows or that column fails. Predict each result before you run the matrix.
 - `denied` passes only for privilege/policy errors. Network or warehouse errors abort the run (they would otherwise look like a "pass").
 - **Break it on purpose:** `ALTER TAG HANBIT_GOV.TAGS.SENSITIVITY UNSET MASKING POLICY HANBIT_GOV.POLICIES.MASK_SENSITIVE_STRING;` then re-run: the `masked` cases FAIL with "leak". Fix it with `terraform apply`.
+- To sign in as a separate user per persona (and to test sharing across accounts), see [guide 04b](04b-sharing.md).
 - Afterwards, audit the matrix's own reads: `sql/audit.sql` (guide 07).
 
 ---
 <!-- nav:bottom -->
-[🏠 7-day map](../../README.md#7-day-map) · ← [05 Transform & Iceberg](05-transform-and-iceberg.md) · [06 BI & AI](06-bi-and-ai.md) →
+[🏠 7-day map](../../README.md#7-day-map) · ← [05 Transform & Iceberg](05-transform-and-iceberg.md) · [04b Sharing](04b-sharing.md) →
 <!-- /nav:bottom -->

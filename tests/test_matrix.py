@@ -1,3 +1,4 @@
+from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
@@ -164,7 +165,7 @@ def test_main_closes_the_connection_even_when_the_matrix_errors(monkeypatch, tmp
     monkeypatch.setattr(conn_mod, "connect", lambda name: Closing({}))
     monkeypatch.setattr(matrix_mod, "run_matrix", boom)
     path = tmp_path / "m.yaml"
-    path.write_text("cases: []\n")
+    path.write_text("cases:\n  - {role: R, object: D.S.T, expect: rows, value: 0}\n")
     with pytest.raises(MatrixInfraError):
         matrix_mod.main(["--matrix", str(path)])
     assert state["closed"]
@@ -210,3 +211,28 @@ def test_marketing_positive_controls_are_core_cases_that_aggregate_and_filter():
     sqls = [c.sql for c in core if c.role == "MARKETING_ANALYST" and c.expect == "visible"]
     assert any("GROUP BY AGE_BAND" in s for s in sqls), sqls
     assert any("WHERE CUSTOMER_ID IS NOT NULL" in s for s in sqls), sqls
+
+
+def test_cases_run_on_their_own_connection_or_a_per_user_one():
+    opened = []
+
+    @contextmanager
+    def connect(name):
+        opened.append(name)
+        yield FakeConn({})
+
+    cases = [case(role="A", expect="rows", column=None, value=None),
+             case(role="B", expect="rows", column=None, value=None, connection="special"),
+             case(role="A", expect="rows", column=None, value=None)]
+    shared = matrix_mod.run_cases(cases, connect, default="human", per_user=False)
+    assert opened == ["human", "special"] and len(shared) == 3
+    opened.clear()
+    matrix_mod.run_cases(cases, connect, default="human", per_user=True)
+    assert opened == ["hanbit_a", "special"]
+
+
+def test_connection_names_are_validated(tmp_path):
+    path = tmp_path / "m.yaml"
+    path.write_text("cases:\n  - {role: R, object: D.S.T, expect: rows, value: 0, connection: 'x y'}\n")
+    with pytest.raises(ValueError, match="unsafe identifier"):
+        load_matrix(path)

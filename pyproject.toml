@@ -3,7 +3,7 @@ name = "snowflake-handson"
 version = "0.1.0"
 description = "Governed Snowflake pipeline tutorial: insurance and financing scenario"
 requires-python = ">=3.11"
-dependencies = ["snowflake-connector-python>=3.12", "pyyaml>=6"]
+dependencies = ["snowflake-connector-python>=3.12", "pyyaml>=6", "cryptography>=42"]
 
 [project.optional-dependencies]
 streaming = ["snowpipe-streaming>=1.9"]

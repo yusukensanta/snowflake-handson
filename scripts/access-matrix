@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Run the persona access matrix against the live account. Exit 1 if any case fails.
 # Read-only: runs without --execute; --dry-run only parses the matrix.
-# Usage: scripts/access-matrix [--connection NAME] [--stretch] [--matrix FILE] [--dry-run]
+# Usage: scripts/access-matrix [--connection NAME] [--per-user] [--stretch] [--matrix FILE] [--dry-run]
 set -eu
 here="$(cd "$(dirname "$0")" && pwd)"
 # shellcheck source=lib/common.sh

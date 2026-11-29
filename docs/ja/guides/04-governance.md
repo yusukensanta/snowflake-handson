@@ -1,7 +1,7 @@
 # 04 · ガバナンス: 列・行・ロールによる制御
 
 <!-- nav:top -->
-[🏠 7日間の流れ](../../../README.ja.md#7日間の流れ) · ← [05 変換と Iceberg](05-transform-and-iceberg.md) · [06 BI と AI](06-bi-and-ai.md) →
+[🏠 7日間の流れ](../../../README.ja.md#7日間の流れ) · ← [05 変換と Iceberg](05-transform-and-iceberg.md) · [04b データ共有](04b-sharing.md) →
 <!-- /nav:top -->
 
 **English:** [../../guides/04-governance.md](../../guides/04-governance.md)
@@ -79,9 +79,10 @@ scripts/access-matrix               # コアのケース(6 ペルソナ)。--str
 - **拒否には肯定側の対照が必要です。** 権限やテーブルがない場合も「denied」になるため、`denied` のケースを持つペルソナとオブジェクトには、成功しなければならないケースも用意しています(データ用ロールを持たない `AUDITOR` は例外)。マーケティングでは、`AGE_BAND` ごとの集計と `CUSTOMER_ID` で絞り込んだ件数は成功し、その行や列そのものの SELECT は失敗します。マトリクスを実行する前に、それぞれの結果を予想してみてください。
 - `denied` が成功と判定されるのは、権限エラーまたはポリシーエラーの場合だけです。ネットワークやウェアハウスのエラーは実行を中断します(そうでないと「成功」に見えてしまうため)。
 - **わざと壊す:** `ALTER TAG HANBIT_GOV.TAGS.SENSITIVITY UNSET MASKING POLICY HANBIT_GOV.POLICIES.MASK_SENSITIVE_STRING;` を実行して再実行すると、`masked` のケースが「leak」で失敗します。`terraform apply` で元に戻します。
+- ペルソナごとに別のユーザーでサインインする方法(とアカウントをまたぐ共有の検証)は、[ガイド 04b](04b-sharing.md) を参照してください。
 - その後、マトリクス自身の読み取りを監査します: `sql/audit.sql`(ガイド 07)。
 
 ---
 <!-- nav:bottom -->
-[🏠 7日間の流れ](../../../README.ja.md#7日間の流れ) · ← [05 変換と Iceberg](05-transform-and-iceberg.md) · [06 BI と AI](06-bi-and-ai.md) →
+[🏠 7日間の流れ](../../../README.ja.md#7日間の流れ) · ← [05 変換と Iceberg](05-transform-and-iceberg.md) · [04b データ共有](04b-sharing.md) →
 <!-- /nav:bottom -->

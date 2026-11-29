@@ -600,6 +600,7 @@ name = "snowflake-handson"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
+    { name = "cryptography" },
     { name = "pyyaml" },
     { name = "snowflake-connector-python" },
 ]
@@ -619,6 +620,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "cryptography", specifier = ">=42" },
     { name = "pyyaml", specifier = ">=6" },
     { name = "snowflake-connector-python", specifier = ">=3.12" },
     { name = "snowpipe-streaming", marker = "extra == 'streaming'", specifier = ">=1.9" },
